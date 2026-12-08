@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "mission": {
+      "source": {
+        "source": "github",
+        "repo": "sudopark/mission"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "mission@mission": true
+  }
+}
