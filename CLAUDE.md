@@ -158,6 +158,7 @@ OAuth 모드 (`AUTH_MODE=oauth`):
 - `AUTH_MODE` — `oauth` (기본) / `dev`
 - `OPENAPI_TIMEOUT_MS` / `OPENAPI_RETRY_COUNT` — client retry tuning
 - `ALLOWED_HOSTS` — DNS rebinding 방어, Cloud Run 호스트명 콤마 구분. 운영 권장
+- `OPENAI_APPS_CHALLENGE_TOKEN` — ChatGPT Directory 도메인 소유 검증 토큰 (#96). 주입되면 `/.well-known/openai-apps-challenge`가 평문으로 서빙하고, 없으면 404. 토큰은 포털에서 제출을 시작해야 발급된다
 - `PORT` — HTTP listen 포트, 기본 3000
 
 로컬 dev는 `.env.emulator` (gitignored) — Functions의 `functions/secrets/.env.test`와 정렬. `npm run dev`가 `tsx --env-file=.env.emulator`로 명시 로드.
