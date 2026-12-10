@@ -15,6 +15,9 @@ import { FAVICON_PNG_BYTES } from './assets/favicon.js'
 
 export type AuthMode = 'oauth' | 'dev'
 
+// ChatGPT Directory 도메인 소유 검증 경로 (#96).
+export const APPS_CHALLENGE_PATH = '/.well-known/openai-apps-challenge'
+
 // distinct scope set across the registry — RFC 9728 `scopes_supported`.
 // Derived once at module load (tools is frozen).
 const SUPPORTED_SCOPES: readonly string[] = [
@@ -33,6 +36,13 @@ export const parseAllowedHosts = (raw: string | undefined): string[] | undefined
 export const resolveAuthMode = (raw: string | undefined): AuthMode =>
   raw === 'dev' ? 'dev' : 'oauth'
 
+// Secret Manager 값 끝에 개행이 붙는 일이 흔한데 OpenAI는 토큰과 정확히 일치하는 본문을
+// 요구한다 — 주입 시점에 trim 한다. 값이 없으면 라우트를 404로 남긴다.
+export const resolveAppsChallengeToken = (raw: string | undefined): string | undefined => {
+  const trimmed = raw?.trim()
+  return trimmed === undefined || trimmed === '' ? undefined : trimmed
+}
+
 export interface HttpServerOptions {
   /**
    * DNS rebinding 보호용 호스트 화이트리스트. undefined면 protection 비활성 (로컬 dev 기본).
@@ -45,6 +55,8 @@ export interface HttpServerOptions {
   canonicalUri?: string
   /** AS root URL — RFC 9728 `authorization_servers` 항목. */
   issuer?: string
+  /** OpenAI가 발급한 도메인 소유 검증 토큰. 미주입이면 검증 경로는 404 (#96). */
+  appsChallengeToken?: string
 }
 
 // dev mode은 sync extractDevAuth를 promise로 감싸 동일 인터페이스로 통일.
@@ -152,6 +164,15 @@ export const createHttpServer = (options: HttpServerOptions = {}): HttpServer =>
 
   app.get(PROTECTED_RESOURCE_METADATA_PATH, protectedResourceMetadata(options))
 
+  // 평문 토큰만. JSON·배열·따옴표·개행 래핑 모두 검증 실패 사유.
+  app.get(APPS_CHALLENGE_PATH, (_req, res, next) => {
+    if (options.appsChallengeToken === undefined) {
+      next()
+      return
+    }
+    res.status(200).type('text/plain').send(options.appsChallengeToken)
+  })
+
   // POST /mcp 파이프라인 — body parse → auth → scope → MCP handler.
   // 각 미들웨어는 단일 책임이며 실패 시 res 응답으로 종료, 성공 시 next().
   app.post(
@@ -179,6 +200,7 @@ const start = async (): Promise<void> => {
   const authMode = resolveAuthMode(process.env['AUTH_MODE'])
   const canonicalUri = process.env['MCP_CANONICAL_URI']
   const issuer = process.env['MCP_OAUTH_ISSUER']
+  const appsChallengeToken = resolveAppsChallengeToken(process.env['OPENAI_APPS_CHALLENGE_TOKEN'])
 
   if (authMode === 'dev') {
     console.warn(
@@ -202,10 +224,18 @@ const start = async (): Promise<void> => {
     )
   }
 
-  const httpServer = createHttpServer({ allowedHosts, authMode, canonicalUri, issuer })
+  const httpServer = createHttpServer({
+    allowedHosts,
+    appsChallengeToken,
+    authMode,
+    canonicalUri,
+    issuer,
+  })
   await new Promise<void>((resolve) => httpServer.listen(port, resolve))
+  // 검증 경로는 토큰이 주입된 리비전에서만 노출된다 — 제출 당일 배포 확인용으로 찍는다.
+  const challengeRoute = appsChallengeToken === undefined ? '' : `, GET ${APPS_CHALLENGE_PATH}`
   console.log(
-    `TodoCalendar MCP listening on :${port} (POST /mcp, GET /health, GET ${PROTECTED_RESOURCE_METADATA_PATH}, GET /favicon.{ico,png}) — stateless, auth=${authMode}`,
+    `TodoCalendar MCP listening on :${port} (POST /mcp, GET /health, GET ${PROTECTED_RESOURCE_METADATA_PATH}, GET /favicon.{ico,png}${challengeRoute}) — stateless, auth=${authMode}`,
   )
 
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
