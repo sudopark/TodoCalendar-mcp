@@ -116,6 +116,9 @@ describe('tools registry', () => {
       'set_event_detail',
       // 기존 pin을 교체한다.
       'set_foremost_event',
+      // openAPI PUT이 전체 교체라서 생략 필드가 삭제된다 (#98). 동작 교정 후 false로 되돌린다.
+      'update_done_todo',
+      'update_tag',
     ])
   })
 

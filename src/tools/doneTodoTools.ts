@@ -80,17 +80,17 @@ Response is an array of done todos. For pagination, pass the last item's 'done_a
 const updateDoneTodoInput = z
   .object({
     done_todo_id: z.string().min(1).describe('UUID of the done-todo to update.'),
-    name: z.string().optional().describe('New display name. Omit to keep unchanged.'),
+    name: z.string().optional().describe('New display name. Omitting it erases the stored name.'),
     event_time: eventTimeInputSchema
       .optional()
-      .describe('Replacement event_time. Omit to keep unchanged.'),
+      .describe('Replacement event_time. Omitting it erases the stored event_time.'),
     event_tag_id: z
       .string()
       .optional()
-      .describe('Tag uuid to reassign this done-todo to. Omit to keep unchanged.'),
+      .describe('Tag uuid to reassign this done-todo to. Omitting it erases the tag assignment.'),
   })
   .describe(
-    'Body for updating a done todo. Only name, event_time, and event_tag_id can be edited; other fields (completion time, origin id, etc.) are immutable here.',
+    'Body for updating a done todo. The endpoint replaces the whole record with exactly what you send, so every field you omit is ERASED — including the completion time, which get_done_todos sorts and paginates on. Known defect: the completion time is not an input, so no call preserves it (#98).',
   )
 
 type UpdateDoneTodoInput = z.infer<typeof updateDoneTodoInput>
@@ -105,13 +105,15 @@ export const updateDoneTodo: ToolDefinition<UpdateDoneTodoInput, UpdateDoneTodoO
   annotations: {
     title: 'Update completed todo',
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     openWorldHint: false,
   },
   description: `\
-Update editable fields of a completed (done) todo: name, event_time, event_tag_id. Returns the updated done todo. To bring a done todo back to the active list, use revert_done_todo instead.`,
+Edit a completed (done) todo's name, event_time or event_tag_id. DEFECT (#98) — the endpoint replaces the whole record, and the completion time is not an input, so any call erases it and the record drops out of get_done_todos. Do not call this until #98 is fixed; to undo a completion use revert_done_todo instead.`,
   docs: `\
-Update editable fields of a completed (done) todo: name, event_time, event_tag_id. Returns the updated done todo.
+Edit a completed (done) todo's name, event_time or event_tag_id. Returns the updated done todo.
+
+DEFECT (#98): the endpoint replaces the whole record with exactly what you send, so every omitted field is erased. The completion time ('done_at') has no input field, so no call can preserve it — after any call the record disappears from get_done_todos, which sorts and paginates on 'done_at'. Do not call this tool until #98 is fixed.
 
 The 'event_time' field is a tagged union by 'time_type' ('at' | 'period' | 'allday'). All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (UTC ISO; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside. To bring a done todo back to the active list, use revert_done_todo instead.`,
   inputSchema: updateDoneTodoInput,

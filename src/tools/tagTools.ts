@@ -89,7 +89,9 @@ const updateTagInput = z
     color_hex: z
       .string()
       .optional()
-      .describe('Optional new hex color code (e.g. "#ff8800"). Omit to keep unchanged.'),
+      .describe(
+        'Optional new hex color code (e.g. "#ff8800"). The endpoint replaces the whole tag, so OMITTING THIS ERASES the tag\'s current color — pass it back to keep it (#98).',
+      ),
   })
   .describe(
     'Update an existing event tag. Only name is required; color_hex is optional. The server enforces a duplicate-name guard — pick a unique name.',
@@ -101,8 +103,8 @@ const updateTagOutput = eventTagSchema
 
 type UpdateTagOutput = z.infer<typeof updateTagOutput>
 
-const UPDATE_TAG_DESCRIPTION =
-  "Update an event tag's name and/or color. The tag's uuid stays the same. Names must be unique among the caller's tags."
+const UPDATE_TAG_DESCRIPTION = `\
+Update an event tag's name and/or color. The tag's uuid stays the same. Names must be unique among the caller's tags. Replaces the whole tag — omitting 'color_hex' erases the current color, so read it from get_tags and pass it back when you only mean to rename (#98).`
 
 export const updateTag: ToolDefinition<UpdateTagInput, UpdateTagOutput> = {
   name: 'update_tag',
@@ -110,7 +112,7 @@ export const updateTag: ToolDefinition<UpdateTagInput, UpdateTagOutput> = {
   annotations: {
     title: 'Update tag',
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     openWorldHint: false,
   },
   description: UPDATE_TAG_DESCRIPTION,
