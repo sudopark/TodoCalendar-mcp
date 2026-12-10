@@ -132,5 +132,6 @@ gcloud run services update-traffic ${SERVICE} \
 
 - **버전 동기화**: lib(`todocalendar-tools`)이랑 server 이미지 태그를 같은 SemVer로 맞춘다. 갈라지면 어느 server가 어느 lib API와 짝인지 추적 불가.
 - **secrets 추가/변경**: Secret Manager에 secret을 먼저 만들고(`gcloud secrets create ...` + `gcloud secrets versions add ...`), 그다음 `gcloud run services update --update-secrets=KEY=secret-name:latest`. server 코드에서 신규 env를 *읽기 시작하기 전*에 prod 환경에 값을 박아둬야 startup이 안 깨짐.
+- **ChatGPT 도메인 검증 토큰**: 포털에서 제출을 시작하면 토큰이 발급된다. Secret Manager에 넣고 `gcloud run services update ${SERVICE} --region ${REGION} --update-secrets=OPENAI_APPS_CHALLENGE_TOKEN=openai-apps-challenge-token:latest` 로 주입하면 그 리비전부터 `/.well-known/openai-apps-challenge`가 평문으로 응답한다. 주입 전까지는 404 (#96).
 - **publish는 immutable**: `npm publish` 한 번 나가면 같은 버전으로 재배포 불가 (unpublish는 72시간 한정 + 강한 제약). 잘못 나갔으면 patch 버전 올려서 다시.
 - **roll-forward 우선**: prod 문제 발생 시 일반적으로 새 patch로 fix → 재배포가 표준. 롤백은 fix까지 시간이 더 걸릴 때만.
