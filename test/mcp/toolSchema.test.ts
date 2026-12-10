@@ -10,7 +10,7 @@ const stub = <I, O>(over: Partial<ToolDefinition<I, O>>): ToolDefinition<I, O> =
   scopes: ['read:calendar'],
   inputSchema: z.object({}) as z.ZodType<I>,
   outputSchema: z.object({}) as z.ZodType<O>,
-  annotations: { title: 'Stub', readOnlyHint: true },
+  annotations: { title: 'Stub', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   execute: async () => ({}) as O,
   ...over,
 })
@@ -55,7 +55,12 @@ describe('toMcpTool', () => {
   // 디렉토리 심사는 tools/list에 실린 annotation을 본다 (#72).
   it('annotations 그대로 tools/list에 노출', () => {
     const def = stub({
-      annotations: { title: 'Delete todo', readOnlyHint: false, destructiveHint: true },
+      annotations: {
+        title: 'Delete todo',
+        readOnlyHint: false,
+        destructiveHint: true,
+        openWorldHint: false,
+      },
     }) as AnyToolDefinition
 
     const tool = toMcpTool(def)
@@ -63,6 +68,7 @@ describe('toMcpTool', () => {
       title: 'Delete todo',
       readOnlyHint: false,
       destructiveHint: true,
+      openWorldHint: false,
     })
   })
 

@@ -22,7 +22,12 @@ type GetForemostEventOutput = z.infer<typeof getForemostEventOutput>
 export const getForemostEvent: ToolDefinition<GetForemostEventInput, GetForemostEventOutput> = {
   name: 'get_foremost_event',
   scopes: ['read:calendar'],
-  annotations: { title: 'Get pinned event', readOnlyHint: true },
+  annotations: {
+    title: 'Get pinned event',
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   description: `\
 Fetch the user's current "foremost" event — the single most important todo or schedule pinned by the user. Returns { event_id, is_todo, event } with the target embedded, or {} when nothing is pinned.`,
   docs: `\
@@ -82,7 +87,12 @@ export const setForemostEvent: ToolDefinition<SetForemostEventInput, SetForemost
   name: 'set_foremost_event',
   // 종류 판별을 위해 todo/schedule 단건 조회를 먼저 하므로 read도 필요하다.
   scopes: ['read:calendar', 'write:calendar'],
-  annotations: { title: 'Pin event', readOnlyHint: false, destructiveHint: false },
+  annotations: {
+    title: 'Pin event',
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
   description: `\
 Pin a todo or schedule as the user's "foremost" event — replaces any previous pin (upsert). Pass only event_id; whether it is a todo or a schedule is detected automatically.`,
   docs: `\
@@ -125,7 +135,12 @@ export const clearForemostEvent: ToolDefinition<
 > = {
   name: 'clear_foremost_event',
   scopes: ['write:calendar'],
-  annotations: { title: 'Unpin event', readOnlyHint: false, destructiveHint: true },
+  annotations: {
+    title: 'Unpin event',
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
   description: `\
 Unset the user's foremost pin — removes the pointer only; the pinned todo/schedule itself is NOT deleted. Returns { status: 'ok' }.`,
   docs: `\

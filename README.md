@@ -50,7 +50,7 @@ https://mcp.todo-calendar.com/mcp
 | **Event details** | place, link, memo |
 | **Pinned event** | read, set, clear |
 
-Every tool carries a `title` and the applicable `readOnlyHint` / `destructiveHint` in `tools/list`. `describe_tool({name})` returns the full guide and the input/output JSON Schemas for any tool.
+Every tool carries a `title` plus explicit `readOnlyHint` / `destructiveHint` / `openWorldHint` booleans in `tools/list`. `describe_tool({name})` returns the full guide and the input/output JSON Schemas for any tool.
 
 ### Privacy
 
