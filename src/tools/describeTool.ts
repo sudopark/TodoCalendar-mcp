@@ -49,7 +49,12 @@ export const createDescribeTool = (
 ): ToolDefinition<DescribeToolInput, DescribeToolOutput> => ({
   name: 'describe_tool',
   scopes: ['read:calendar'],
-  annotations: { title: 'Describe a tool', readOnlyHint: true },
+  annotations: {
+    title: 'Describe a tool',
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   description: DESCRIPTION,
   docs: DESCRIPTION,
   inputSchema: describeToolInput,

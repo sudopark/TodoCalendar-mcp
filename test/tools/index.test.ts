@@ -67,8 +67,8 @@ describe('tools registry', () => {
     }
   })
 
-  // Claude Connectors 디렉토리 제출 요건 (#72) — "every tool includes a `title` and the
-  // applicable `readOnlyHint` or `destructiveHint`". 리뷰어가 이 값으로 위험도를 판단한다.
+  // 디렉토리 제출 요건 (#72, #95) — 리뷰어가 이 값으로 위험도를 판단한다. OpenAI
+  // plugin-guidelines §6.3은 세 hint 전부를 explicit boolean으로 요구하므로 생략 불가.
   it('annotations — 전 tool에 사람이 읽는 title', () => {
     for (const [key, tool] of Object.entries(tools)) {
       expect(tool.annotations.title, key).toBeTypeOf('string')
@@ -83,27 +83,25 @@ describe('tools registry', () => {
     }
   })
 
-  // 스펙상 destructiveHint는 readOnlyHint === false일 때만 의미가 있다. 그리고 기본값이
-  // true라서 비파괴 write에도 false를 명시해야 create_*가 파괴적으로 읽히지 않는다.
-  it('annotations — destructiveHint는 write tool에만, 전원 명시', () => {
+  // 읽기 tool도 생략 금지 — 스펙 기본값이 true라서 빈 칸은 "파괴적"으로 읽힌다.
+  it('annotations — destructiveHint는 읽기 tool까지 전원 명시', () => {
     for (const [key, tool] of Object.entries(tools)) {
-      const isRead = key === 'describe_tool' || key.startsWith('get_')
-      if (isRead) expect(tool.annotations.destructiveHint, key).toBeUndefined()
-      else expect(tool.annotations.destructiveHint, key).toBeTypeOf('boolean')
+      expect(tool.annotations.destructiveHint, key).toBeTypeOf('boolean')
     }
   })
 
-  // 대상 또는 그 회차 자체가 사라지는 변경만 파괴적으로 본다. 필드만 바뀌고 대상이 남는
-  // 변경(update_*, set_*, complete/revert)은 비파괴 — 전부 파괴로 올리면 클라이언트가
-  // 평범한 수정마다 확인을 받게 돼 신호가 죽는다.
+  // 호출자가 지목하지 않은 데이터가 사라지면 파괴적이다 — 삭제, 생략 필드 unset,
+  // 기존 대상 교체. 지목한 필드만 바뀌는 PATCH(update_*)와 순수 추가(create_*)는 비파괴.
   it('annotations — destructiveHint true 목록', () => {
     const destructive = Object.entries(tools)
-      .filter(([, tool]) => tool.annotations.destructiveHint === true)
+      .filter(([, tool]) => tool.annotations.destructiveHint)
       .map(([key]) => key)
       .sort()
     expect(destructive).toEqual([
       'branch_schedule_repeating',
       'clear_foremost_event',
+      // 완료하면 active 목록에서 사라진다. 되돌릴 수 있다는 점은 비파괴의 근거가 아니다.
+      'complete_todo',
       'delete_done_todo',
       'delete_event_detail',
       'delete_schedule',
@@ -112,7 +110,20 @@ describe('tools registry', () => {
       'exclude_schedule_occurrence',
       'replace_schedule_occurrence',
       'replace_todo',
+      // done 레코드를 지우고 active를 재생성한다.
+      'revert_done_todo',
+      // 생략한 detail 필드가 unset 된다.
+      'set_event_detail',
+      // 기존 pin을 교체한다.
+      'set_foremost_event',
     ])
+  })
+
+  // 전 tool이 인증된 계정 범위 안에서만 동작한다 — 열린 외부 세계를 건드리는 tool 없음.
+  it('annotations — openWorldHint는 전 tool false', () => {
+    for (const [key, tool] of Object.entries(tools)) {
+      expect(tool.annotations.openWorldHint, key).toBe(false)
+    }
   })
 
   it('frozen — 런타임에 tool 추가/교체 불가', () => {
