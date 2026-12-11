@@ -114,7 +114,9 @@ LLM이 raw를 해석하도록 돕는 채널은 셋으로 계층화 (#73 tools/li
 **시간 입출력 ISO 정책 (2026-05-22, [`docs/superpowers/specs/2026-05-22-time-iso-conversion-design.md`]):**
 사용자/LLM이 authoring하는 절대시간 **입력** 필드는 ISO 8601(offset 포함) 문자열로 받고, 서버가 zod `.transform()`으로 Unix seconds로 변환한다 — LLM이 epoch을 직접 계산하지 않도록 검증 가능한 표현을 채택. **출력**은 raw ts를 그대로 보존하면서 `*_iso` 파생 필드(`timestamp_iso` / `period_start_iso` / `period_end_iso` / `start_iso` / `end_iso` / `create_timestamp_iso` / `done_at_iso` / `exclude_repeatings_iso`)를 additive로 함께 노출한다. 추가는 runtime `augmentIso` walker로 수행(`outputSchema.parse()` 금지 원칙 유지). raw 필드가 그대로 살아있어 round-trip·감사로그 무손실 약속은 깨지지 않는다.
 
-예외 (ts 유지): `complete_todo.origin`(이전 `get_todos` 응답 echo), `get_done_todos.cursor`(이전 `done_at` echo). 이들은 사용자 authoring이 아니라 출력의 ts를 그대로 되돌리는 통로이므로 ISO 변환 대상 아님.
+예외 (ts 유지): `complete_todo.origin`(이전 `get_todos` 응답 echo), `replace_done_todo.done`(이전 `get_done_todos` 응답 echo), `get_done_todos.cursor`(이전 `done_at` echo). 이들은 사용자 authoring이 아니라 출력의 ts를 그대로 되돌리는 통로이므로 ISO 변환 대상 아님.
+
+echo 통로에 들어있는 시간을 **바꿔야** 하는 경우는 별도 ISO override 필드로 받는다 — `replace_done_todo.event_time`. echo 안에 epoch을 손으로 쓰게 하면 ISO 정책의 목적(LLM이 epoch 계산 안 하게)이 무너진다.
 
 ### 7. Library export 면을 좁게 유지, breaking은 major 버전
 

@@ -1,5 +1,5 @@
 import { createDescribeTool } from './describeTool.js'
-import { deleteDoneTodo, getDoneTodos, revertDoneTodo, updateDoneTodo } from './doneTodoTools.js'
+import { deleteDoneTodo, getDoneTodos, replaceDoneTodo, revertDoneTodo } from './doneTodoTools.js'
 import { deleteEventDetail, getEventDetails, setEventDetail } from './eventDetailTools.js'
 import {
   clearForemostEvent,
@@ -17,7 +17,7 @@ import {
   updateSchedule,
 } from './scheduleTools.js'
 import type { AnyToolDefinition } from './shared/tool.js'
-import { createTag, deleteTag, getTags, updateTag } from './tagTools.js'
+import { createTag, deleteTag, getTags, replaceTag } from './tagTools.js'
 import {
   completeTodo,
   createTodo,
@@ -71,14 +71,14 @@ export const tools = buildRegistry([
   getSchedules as AnyToolDefinition,
   getTags as AnyToolDefinition,
   getTodos as AnyToolDefinition,
+  replaceDoneTodo as AnyToolDefinition,
   replaceScheduleOccurrence as AnyToolDefinition,
+  replaceTag as AnyToolDefinition,
   replaceTodo as AnyToolDefinition,
   revertDoneTodo as AnyToolDefinition,
   setEventDetail as AnyToolDefinition,
   setForemostEvent as AnyToolDefinition,
-  updateDoneTodo as AnyToolDefinition,
   updateSchedule as AnyToolDefinition,
-  updateTag as AnyToolDefinition,
   updateTodo as AnyToolDefinition,
 ])
 
@@ -103,13 +103,13 @@ export {
   getSchedules,
   getTags,
   getTodos,
+  replaceDoneTodo,
   replaceScheduleOccurrence,
+  replaceTag,
   replaceTodo,
   revertDoneTodo,
   setEventDetail,
   setForemostEvent,
-  updateDoneTodo,
   updateSchedule,
-  updateTag,
   updateTodo,
 }
