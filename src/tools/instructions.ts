@@ -11,10 +11,16 @@ TodoCalendar MCP usage guide (applies to every tool):
 numbers yourself.
 - Time outputs: responses keep raw Unix-second fields and add a sibling \`*_iso\` field for each \
 (UTC ISO; for \`allday\` times, a YYYY-MM-DD local date). When a tool asks you to echo a previous \
-response back (e.g. complete_todo 'origin', get_done_todos 'cursor'), pass the raw payload \
-verbatim — do NOT convert its timestamps to ISO.
+response back (e.g. complete_todo 'origin', replace_done_todo 'done', get_done_todos 'cursor'), \
+pass the raw payload verbatim — do NOT convert its timestamps to ISO.
 - \`event_time\` is a tagged union discriminated by \`time_type\` ('at' | 'period' | 'allday'). \
 \`repeating.option\` is discriminated by \`optionType\`.
+- Patch vs replace: update_todo / update_schedule are PATCHes — send only the fields you are \
+changing. replace_tag and replace_done_todo overwrite the whole stored record — read it first \
+(get_tags / get_done_todos) and send back every field you want kept, since omitted fields are \
+erased. That is why \`color_hex\` and \`done.done_at\` are required inputs. (replace_todo / \
+replace_schedule_occurrence are a different thing — they swap one occurrence of a repeating \
+event.)
 - Notifications: \`notification_options\` items are discriminated by \`type_text\` and must fit the \
 event's all-day-ness ('at_time' | 'before' for non all-day, 'allDay9AM' | 'allDay12AM' | \
 'allDay9AMBefore' for all-day, 'custom' for either). Allowed \`before_seconds\` values are in \

@@ -17,11 +17,13 @@
 30개. `tools/list`가 각 tool의 `title` / `readOnlyHint` / `destructiveHint` / `openWorldHint`를 함께 싣는다. 세 hint는 30개 전부 명시 boolean이다 — 생략 없음.
 
 - 조회 9종 (`readOnlyHint: true`) — `get_todos` `get_expanded_todos` `get_schedules` `get_expanded_schedules` `get_done_todos` `get_tags` `get_event_details` `get_foremost_event` `describe_tool`
-- 파괴적 16종 (`destructiveHint: true`) — `delete_todo` `delete_schedule` `delete_done_todo` `delete_tag` `delete_event_detail` `exclude_schedule_occurrence` `replace_todo` `replace_schedule_occurrence` `branch_schedule_repeating` `clear_foremost_event` `set_event_detail` `set_foremost_event` `revert_done_todo` `complete_todo` `update_tag` `update_done_todo`
+- 파괴적 16종 (`destructiveHint: true`) — `delete_todo` `delete_schedule` `delete_done_todo` `delete_tag` `delete_event_detail` `exclude_schedule_occurrence` `replace_todo` `replace_schedule_occurrence` `replace_tag` `replace_done_todo` `branch_schedule_repeating` `clear_foremost_event` `set_event_detail` `set_foremost_event` `revert_done_todo` `complete_todo`
 - 나머지 5종은 비파괴 write (`destructiveHint: false`) — `create_todo` `create_schedule` `create_tag` `update_todo` `update_schedule`
 - `openWorldHint`는 30개 전부 `false` — 모든 tool이 인증된 계정 범위 안에서만 동작한다
 
-파괴적 판정 기준은 "호출자가 인자로 지목하지 않은 데이터가 사라지는가"다. 삭제뿐 아니라 생략 필드 unset(`set_event_detail`)·기존 대상 교체(`set_foremost_event`)·done 레코드 삭제(`revert_done_todo`)·active 목록에서 제거(`complete_todo`)가 포함된다. 지목한 필드만 바뀌는 PATCH(`update_todo` `update_schedule`)와 순수 추가(`create_*`)는 비파괴. `update_tag` · `update_done_todo` 는 PATCH 처럼 보이지만 openAPI PUT 이 전체 교체라서 생략 필드가 삭제된다 ([#98](https://github.com/sudopark/TodoCalendar-mcp/issues/98)) — 동작을 고치면 비파괴로 되돌린다.
+파괴적 판정 기준은 "호출자가 인자로 지목하지 않은 데이터가 사라지는가"다. 삭제뿐 아니라 생략 필드 unset(`set_event_detail`)·기존 대상 교체(`set_foremost_event`)·done 레코드 삭제(`revert_done_todo`)·active 목록에서 제거(`complete_todo`)가 포함된다. 지목한 필드만 바뀌는 PATCH(`update_todo` `update_schedule`)와 순수 추가(`create_*`)는 비파괴.
+
+태그·완료 todo 는 openAPI 가 전체 교체(PUT)만 노출하므로 tool 이름도 `replace_tag` · `replace_done_todo` 이고, 레코드 전체를 받는다 — `replace_tag` 는 `color_hex` 를 필수로, `replace_done_todo` 는 `done` echo 객체에 `done_at` 을 필수로 요구해 생략으로 데이터가 사라지는 경로를 입력 단계에서 막는다 ([#98](https://github.com/sudopark/TodoCalendar-mcp/issues/98)).
 
 `delete_todo` / `delete_schedule`은 2-step CONFIRM이다. 첫 호출은 변이 없이 `{ status: 'confirm_required', confirmToken }`을 돌려주고, 같은 인자 + 토큰으로 재호출해야 실행된다 (토큰 5분, 유저·tool·인자에 바인딩).
 

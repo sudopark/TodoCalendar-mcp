@@ -5,9 +5,9 @@ import {
   deleteDoneTodo,
   getDoneTodos,
   getDoneTodosOutput,
+  replaceDoneTodo,
   revertDoneTodo,
   revertDoneTodoOutput,
-  updateDoneTodo,
 } from '../../src/tools/doneTodoTools.js'
 import type { doneTodoSchema, todoSchema } from '../../src/tools/shared/schemas.js'
 import type { Auth } from '../../src/auth/types.js'
@@ -43,16 +43,69 @@ describe.skipIf(!readiness.ready)('integration: done-todo happy path', () => {
     expect(page.some((d) => d.name === 'in-page')).toBe(true)
   })
 
-  it('update_done_todo — name 갱신', async () => {
+  it('replace_done_todo — name 갱신', async () => {
     const auth = makeIntegrationAuth()
     const done = await seedDoneTodo(auth, 'before-update')
 
-    const updated = (await updateDoneTodo.execute(auth, {
-      done_todo_id: done.uuid,
-      name: 'after-update',
+    const replaced = (await replaceDoneTodo.execute(auth, {
+      done: { ...done, name: 'after-update' },
     })) as DoneTodo
-    expect(updated.uuid).toBe(done.uuid)
-    expect(updated.name).toBe('after-update')
+    expect(replaced.uuid).toBe(done.uuid)
+    expect(replaced.name).toBe('after-update')
+  })
+
+  // #98 회귀 가드: openAPI PUT 이 done 문서를 통째로 갈아끼운다. done_at 이 빠지면 레코드가
+  // done_at 으로 정렬하는 get_done_todos 에서 사라져 사용자 눈에 완료 기록이 소실된다.
+  // done_at·origin_event_id 는 DoneTodoPatchInput 스키마 밖이지만 openAPI 가 body 를
+  // whitelist 하지 않아 그대로 저장된다 — 그 전제가 깨지면 이 테스트가 먼저 터진다.
+  it('replace_done_todo — rename 후에도 done_at·origin이 보존돼 목록에 남는다', async () => {
+    const auth = makeIntegrationAuth()
+    const seeded = await seedDoneTodo(auth, 'preserve-done-at')
+
+    const page = (await getDoneTodos.execute(auth, { size: 50 })) as GetDoneTodosResult
+    const stored = page.find((d) => d.uuid === seeded.uuid)
+    expect(stored).toBeDefined()
+    expect(typeof stored?.done_at).toBe('number')
+
+    const replaced = (await replaceDoneTodo.execute(auth, {
+      done: { ...stored, name: 'preserved' },
+    })) as DoneTodo
+    expect(replaced.name).toBe('preserved')
+    expect(replaced.done_at).toBe(stored?.done_at)
+    expect(replaced.origin_event_id).toBe(stored?.origin_event_id)
+
+    const after = (await getDoneTodos.execute(auth, { size: 50 })) as GetDoneTodosResult
+    const stillListed = after.find((d) => d.uuid === seeded.uuid)
+    expect(stillListed?.name).toBe('preserved')
+    expect(stillListed?.done_at).toBe(stored?.done_at)
+  })
+
+  it('replace_done_todo — event_time override(ISO)가 ts로 저장된다', async () => {
+    const auth = makeIntegrationAuth()
+    const seeded = await seedDoneTodo(auth, 'retime-done')
+
+    const page = (await getDoneTodos.execute(auth, { size: 50 })) as GetDoneTodosResult
+    const stored = page.find((d) => d.uuid === seeded.uuid)
+
+    const replaced = (await replaceDoneTodo.execute(auth, {
+      done: stored,
+      event_time: { time_type: 'at', timestamp: '2026-05-22T10:00:00+09:00' },
+    })) as DoneTodo
+    expect(replaced.event_time).toMatchObject({ time_type: 'at', timestamp: 1_779_411_600 })
+    expect(replaced.done_at).toBe(stored?.done_at)
+  })
+
+  it('replace_done_todo — done.userId를 바꿔 보내도 소유자는 그대로다', async () => {
+    const auth = makeIntegrationAuth()
+    const other = makeIntegrationAuth()
+    const done = await seedDoneTodo(auth, 'owned')
+
+    await replaceDoneTodo.execute(auth, { done: { ...done, userId: other.userId } })
+
+    const mine = (await getDoneTodos.execute(auth, { size: 50 })) as GetDoneTodosResult
+    const others = (await getDoneTodos.execute(other, { size: 50 })) as GetDoneTodosResult
+    expect(mine.some((d) => d.uuid === done.uuid)).toBe(true)
+    expect(others).toEqual([])
   })
 
   it('revert_done_todo — done을 active todo로 복귀 (auth user 면 round-trip)', async () => {

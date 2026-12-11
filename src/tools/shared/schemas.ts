@@ -265,6 +265,15 @@ export const doneTodoSchema = z
   })
   .describe('A completed (done) todo. Raw Unix-second timestamps are preserved; responses also include `done_at_iso` and `event_time` `*_iso` siblings.')
 
+// PUT 이 문서를 통째로 교체하므로 unknown 키도 보존한다 (loose). done_at 이 빠지면
+// 이 필드로 정렬하는 get_done_todos 에서 레코드가 사라진다.
+export const doneTodoEchoSchema = doneTodoSchema
+  .extend({ uuid: z.string().min(1).describe('Id of the done-todo to replace.') })
+  .partial()
+  .required({ uuid: true, name: true, done_at: true })
+  .loose()
+  .transform((done) => stripIso(done) as typeof done)
+
 export const scheduleSchema = z
   .object({
     uuid: z.string(),

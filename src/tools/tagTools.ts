@@ -82,47 +82,58 @@ export const createTag: ToolDefinition<CreateTagInput, CreateTagOutput> = {
   },
 }
 
-const updateTagInput = z
+// openAPI PUT 이 문서를 통째로 교체해 생략한 색이 지워지므로 color_hex 는 required 다.
+const replaceTagInput = z
   .object({
-    tag_id: z.string().min(1).describe('UUID of the tag to update.'),
-    name: z.string().min(1).describe('Required new display name (non-empty).'),
+    tag_id: z.string().min(1).describe('UUID of the tag to replace.'),
+    name: z
+      .string()
+      .min(1)
+      .describe(
+        "The tag's display name after this call (non-empty). Must be unique among the caller's tags — the server rejects duplicates.",
+      ),
     color_hex: z
       .string()
-      .optional()
+      .nullable()
       .describe(
-        'Optional new hex color code (e.g. "#ff8800"). The endpoint replaces the whole tag, so OMITTING THIS ERASES the tag\'s current color — pass it back to keep it (#98).',
+        'The tag\'s hex color after this call (e.g. "#ff8800"), or null for no color. Required, not optional: this call replaces the whole tag, so read the current value from get_tags and pass it back whenever you only mean to rename.',
       ),
   })
   .describe(
-    'Update an existing event tag. Only name is required; color_hex is optional. The server enforces a duplicate-name guard — pick a unique name.',
+    'Full replacement body for an event tag: the stored tag becomes exactly these fields. Read the tag from get_tags first so you can send back whatever you are not changing.',
   )
 
-type UpdateTagInput = z.infer<typeof updateTagInput>
+type ReplaceTagInput = z.infer<typeof replaceTagInput>
 
-const updateTagOutput = eventTagSchema
+const replaceTagOutput = eventTagSchema
 
-type UpdateTagOutput = z.infer<typeof updateTagOutput>
+type ReplaceTagOutput = z.infer<typeof replaceTagOutput>
 
-const UPDATE_TAG_DESCRIPTION = `\
-Update an event tag's name and/or color. The tag's uuid stays the same. Names must be unique among the caller's tags. Replaces the whole tag — omitting 'color_hex' erases the current color, so read it from get_tags and pass it back when you only mean to rename (#98).`
+const REPLACE_TAG_DESCRIPTION = `\
+Replace an event tag's name and color (uuid is unchanged). Send BOTH fields every time — this is a whole-tag replacement, not a patch, so read the tag from get_tags and pass back the value you are not changing. Names must be unique among the caller's tags.`
 
-export const updateTag: ToolDefinition<UpdateTagInput, UpdateTagOutput> = {
-  name: 'update_tag',
+export const replaceTag: ToolDefinition<ReplaceTagInput, ReplaceTagOutput> = {
+  name: 'replace_tag',
   scopes: ['write:calendar'],
   annotations: {
-    title: 'Update tag',
+    title: 'Replace tag',
     readOnlyHint: false,
     destructiveHint: true,
     openWorldHint: false,
   },
-  description: UPDATE_TAG_DESCRIPTION,
-  docs: UPDATE_TAG_DESCRIPTION,
-  inputSchema: updateTagInput,
-  outputSchema: updateTagOutput,
-  execute: async (auth: Auth, args: unknown): Promise<UpdateTagOutput> => {
-    const { tag_id, ...body } = updateTagInput.parse(args)
+  description: REPLACE_TAG_DESCRIPTION,
+  docs: `\
+Replace an event tag's name and color. The tag's uuid stays the same, and todos/schedules referencing it keep pointing at it.
+
+This is a REPLACEMENT, not a patch: the stored tag becomes exactly { name, color_hex }. Both are required inputs for that reason — to rename a tag without losing its color, read the tag from get_tags and pass its current 'color_hex' back. Pass null to deliberately clear the color.
+
+Names must be unique among the caller's tags; a duplicate is rejected with DuplicatedName (400). For a partial edit of a todo or schedule use update_todo / update_schedule instead — those endpoints are genuine patches.`,
+  inputSchema: replaceTagInput,
+  outputSchema: replaceTagOutput,
+  execute: async (auth: Auth, args: unknown): Promise<ReplaceTagOutput> => {
+    const { tag_id, ...body } = replaceTagInput.parse(args)
     try {
-      return await callOpenApi<UpdateTagOutput>(
+      return await callOpenApi<ReplaceTagOutput>(
         auth,
         'PUT',
         `/v2/open/tags/${encodeURIComponent(tag_id)}`,
