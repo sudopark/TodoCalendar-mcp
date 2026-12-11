@@ -25,14 +25,14 @@ describe('tools registry', () => {
       'get_schedules',
       'get_tags',
       'get_todos',
+      'replace_done_todo',
       'replace_schedule_occurrence',
+      'replace_tag',
       'replace_todo',
       'revert_done_todo',
       'set_event_detail',
       'set_foremost_event',
-      'update_done_todo',
       'update_schedule',
-      'update_tag',
       'update_todo',
     ])
   })
@@ -108,7 +108,11 @@ describe('tools registry', () => {
       'delete_tag',
       'delete_todo',
       'exclude_schedule_occurrence',
+      // 레코드를 통째로 갈아끼운다 — echo 에서 빠진 필드는 사라진다 (#98).
+      'replace_done_todo',
       'replace_schedule_occurrence',
+      // 태그를 통째로 갈아끼운다 — 넘기지 않은 color_hex 는 사라진다 (#98).
+      'replace_tag',
       'replace_todo',
       // done 레코드를 지우고 active를 재생성한다.
       'revert_done_todo',

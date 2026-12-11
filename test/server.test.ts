@@ -670,14 +670,14 @@ describe('end-to-end — POST /mcp + initialize handshake', () => {
       'get_schedules',
       'get_tags',
       'get_todos',
+      'replace_done_todo',
       'replace_schedule_occurrence',
+      'replace_tag',
       'replace_todo',
       'revert_done_todo',
       'set_event_detail',
       'set_foremost_event',
-      'update_done_todo',
       'update_schedule',
-      'update_tag',
       'update_todo',
     ])
   })

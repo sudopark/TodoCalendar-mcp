@@ -15,6 +15,9 @@ response back (e.g. complete_todo 'origin', get_done_todos 'cursor'), pass the r
 verbatim — do NOT convert its timestamps to ISO.
 - \`event_time\` is a tagged union discriminated by \`time_type\` ('at' | 'period' | 'allday'). \
 \`repeating.option\` is discriminated by \`optionType\`.
+- PATCH vs PUT: update_todo / update_schedule are PATCHes — send only the fields you are changing. \
+replace_tag / replace_done_todo are PUTs — send all fields, null for ones the record does not have. \
+Timestamps inside replace_done_todo 'done' stay raw Unix seconds.
 - Notifications: \`notification_options\` items are discriminated by \`type_text\` and must fit the \
 event's all-day-ness ('at_time' | 'before' for non all-day, 'allDay9AM' | 'allDay12AM' | \
 'allDay9AMBefore' for all-day, 'custom' for either). Allowed \`before_seconds\` values are in \

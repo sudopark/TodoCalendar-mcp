@@ -82,45 +82,47 @@ export const createTag: ToolDefinition<CreateTagInput, CreateTagOutput> = {
   },
 }
 
-const updateTagInput = z
+// openAPI PUT 이 문서를 통째로 교체해 생략한 색이 지워지므로 color_hex 는 required 다.
+const replaceTagInput = z
   .object({
-    tag_id: z.string().min(1).describe('UUID of the tag to update.'),
-    name: z.string().min(1).describe('Required new display name (non-empty).'),
+    tag_id: z.string().min(1).describe('UUID of the tag to replace.'),
+    name: z
+      .string()
+      .min(1)
+      .describe("Display name (non-empty). Must be unique among the caller's tags."),
     color_hex: z
       .string()
-      .optional()
-      .describe('Optional new hex color code (e.g. "#ff8800"). Omit to keep unchanged.'),
+      .nullable()
+      .describe('Hex color code (e.g. "#ff8800"), or null for no color.'),
   })
-  .describe(
-    'Update an existing event tag. Only name is required; color_hex is optional. The server enforces a duplicate-name guard — pick a unique name.',
-  )
+  .describe('PUT body for an event tag — send all fields.')
 
-type UpdateTagInput = z.infer<typeof updateTagInput>
+type ReplaceTagInput = z.infer<typeof replaceTagInput>
 
-const updateTagOutput = eventTagSchema
+const replaceTagOutput = eventTagSchema
 
-type UpdateTagOutput = z.infer<typeof updateTagOutput>
+type ReplaceTagOutput = z.infer<typeof replaceTagOutput>
 
-const UPDATE_TAG_DESCRIPTION =
-  "Update an event tag's name and/or color. The tag's uuid stays the same. Names must be unique among the caller's tags."
+const REPLACE_TAG_DESCRIPTION =
+  "Replace an event tag (PUT): send all fields, including the ones you are not changing. Names must be unique among the caller's tags."
 
-export const updateTag: ToolDefinition<UpdateTagInput, UpdateTagOutput> = {
-  name: 'update_tag',
+export const replaceTag: ToolDefinition<ReplaceTagInput, ReplaceTagOutput> = {
+  name: 'replace_tag',
   scopes: ['write:calendar'],
   annotations: {
-    title: 'Update tag',
+    title: 'Replace tag',
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     openWorldHint: false,
   },
-  description: UPDATE_TAG_DESCRIPTION,
-  docs: UPDATE_TAG_DESCRIPTION,
-  inputSchema: updateTagInput,
-  outputSchema: updateTagOutput,
-  execute: async (auth: Auth, args: unknown): Promise<UpdateTagOutput> => {
-    const { tag_id, ...body } = updateTagInput.parse(args)
+  description: REPLACE_TAG_DESCRIPTION,
+  docs: REPLACE_TAG_DESCRIPTION,
+  inputSchema: replaceTagInput,
+  outputSchema: replaceTagOutput,
+  execute: async (auth: Auth, args: unknown): Promise<ReplaceTagOutput> => {
+    const { tag_id, ...body } = replaceTagInput.parse(args)
     try {
-      return await callOpenApi<UpdateTagOutput>(
+      return await callOpenApi<ReplaceTagOutput>(
         auth,
         'PUT',
         `/v2/open/tags/${encodeURIComponent(tag_id)}`,

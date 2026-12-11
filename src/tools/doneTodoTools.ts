@@ -3,6 +3,7 @@ import type { Auth } from '../auth/types.js'
 import { callOpenApi } from '../openapi/client.js'
 import { wrapOpenApiError } from './shared/errors.js'
 import {
+  doneTodoEchoSchema,
   doneTodoSchema,
   eventDetailSchema,
   eventTimeInputSchema,
@@ -77,56 +78,59 @@ Response is an array of done todos. For pagination, pass the last item's 'done_a
   },
 }
 
-const updateDoneTodoInput = z
+const replaceDoneTodoInput = z
   .object({
-    done_todo_id: z.string().min(1).describe('UUID of the done-todo to update.'),
-    name: z.string().optional().describe('New display name. Omit to keep unchanged.'),
+    done: doneTodoEchoSchema.describe(
+      "The full record from get_done_todos with your edits applied — send null for a field the record does not have. Its 'uuid' selects the record to replace. Keep timestamps as raw Unix seconds.",
+    ),
     event_time: eventTimeInputSchema
       .optional()
-      .describe('Replacement event_time. Omit to keep unchanged.'),
-    event_tag_id: z
-      .string()
-      .optional()
-      .describe('Tag uuid to reassign this done-todo to. Omit to keep unchanged.'),
+      .describe(
+        "New event_time in ISO 8601, overriding 'done.event_time'. Omit to keep the one in 'done'.",
+      ),
   })
-  .describe(
-    'Body for updating a done todo. Only name, event_time, and event_tag_id can be edited; other fields (completion time, origin id, etc.) are immutable here.',
-  )
+  .describe('PUT body for a completed todo — send the full record.')
 
-type UpdateDoneTodoInput = z.infer<typeof updateDoneTodoInput>
+type ReplaceDoneTodoInput = z.infer<typeof replaceDoneTodoInput>
 
-const updateDoneTodoOutput = doneTodoSchema
+const replaceDoneTodoOutput = doneTodoSchema
 
-type UpdateDoneTodoOutput = z.infer<typeof updateDoneTodoOutput>
+type ReplaceDoneTodoOutput = z.infer<typeof replaceDoneTodoOutput>
 
-export const updateDoneTodo: ToolDefinition<UpdateDoneTodoInput, UpdateDoneTodoOutput> = {
-  name: 'update_done_todo',
+export const replaceDoneTodo: ToolDefinition<ReplaceDoneTodoInput, ReplaceDoneTodoOutput> = {
+  name: 'replace_done_todo',
   scopes: ['write:calendar'],
   annotations: {
-    title: 'Update completed todo',
+    title: 'Replace completed todo',
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     openWorldHint: false,
   },
   description: `\
-Update editable fields of a completed (done) todo: name, event_time, event_tag_id. Returns the updated done todo. To bring a done todo back to the active list, use revert_done_todo instead.`,
+Replace a completed (done) todo (PUT): send the full record from get_done_todos with your edits applied, null for fields it does not have. To bring it back to the active list use revert_done_todo instead.`,
   docs: `\
-Update editable fields of a completed (done) todo: name, event_time, event_tag_id. Returns the updated done todo.
+Replace a completed (done) todo (PUT): send the full record from get_done_todos as 'done' with your edits applied, null for fields it does not have. Returns the updated done todo. To bring it back to the active list use revert_done_todo instead.
 
-The 'event_time' field is a tagged union by 'time_type' ('at' | 'period' | 'allday'). All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (UTC ISO; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside. To bring a done todo back to the active list, use revert_done_todo instead.`,
-  inputSchema: updateDoneTodoInput,
-  outputSchema: updateDoneTodoOutput,
-  execute: async (auth: Auth, args: unknown): Promise<UpdateDoneTodoOutput> => {
-    const { done_todo_id, ...body } = updateDoneTodoInput.parse(args)
+Timestamps inside 'done' stay raw Unix seconds. To change the time, pass the top-level 'event_time' (ISO 8601 WITH timezone offset, e.g. "2026-05-22T10:00:00+09:00") instead of editing 'done.event_time'. It is a tagged union by 'time_type' ('at' | 'period' | 'allday'). In responses, every absolute-time field has a sibling \`*_iso\` field.`,
+  inputSchema: replaceDoneTodoInput,
+  outputSchema: replaceDoneTodoOutput,
+  execute: async (auth: Auth, args: unknown): Promise<ReplaceDoneTodoOutput> => {
+    const { done, event_time } = replaceDoneTodoInput.parse(args)
+    // openAPI 는 body 의 userId 를 토큰 유저보다 우선하므로 auth 값으로 고정한다 (§3).
+    const body = {
+      ...done,
+      userId: auth.userId,
+      ...(event_time === undefined ? {} : { event_time }),
+    }
     try {
       return augmentIso(
-        await callOpenApi<UpdateDoneTodoOutput>(
+        await callOpenApi<ReplaceDoneTodoOutput>(
           auth,
           'PUT',
-          `/v2/open/todos/dones/${encodeURIComponent(done_todo_id)}`,
+          `/v2/open/todos/dones/${encodeURIComponent(done.uuid)}`,
           body,
         ),
-      ) as UpdateDoneTodoOutput
+      ) as ReplaceDoneTodoOutput
     } catch (e) {
       return wrapOpenApiError(e)
     }
