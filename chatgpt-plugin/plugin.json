@@ -1,0 +1,104 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "todo-calendar",
+  "version": "2.0.0",
+  "description": "Read and manage your to-dos, schedules, tags and reminders in To-do Calendar.",
+  "author": {
+    "name": "Hyunsoo Park",
+    "email": "todocalendar.help@gmail.com",
+    "url": "https://todo-calendar.com"
+  },
+  "homepage": "https://todo-calendar.com",
+  "repository": "https://github.com/sudopark/TodoCalendar-mcp",
+  "license": "MIT",
+  "keywords": ["calendar", "todo", "schedule", "reminders", "productivity"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "To-do Calendar",
+        "shortDescription": "Your to-dos and schedules",
+        "longDescription": "To-do Calendar is a calendar and to-do app for iOS and the web. This plugin lets ChatGPT work with the same data the app shows you: to-dos, schedules, tags, event details and your pinned event.\n\nWhat you can do:\n- Ask what is on your calendar today, this week or on any date. Repeating events are expanded on the server, so you get the actual dates each occurrence falls on.\n- Add, edit and reschedule to-dos and schedules, including repeating ones, with reminders.\n- Complete a to-do, restore a completed one, or review what you finished.\n- Organise with tags, attach places, links and memos to an event, and pin the one event you want kept in front of you.\n- Change or skip a single occurrence of a repeating event, or split a series from a date onward, without touching the rest.\n\nHow your data is handled:\n- You connect with your own To-do Calendar account over OAuth. The plugin only acts on the account that approved the connection.\n- Deleting a to-do or a schedule takes two steps: the first call changes nothing and asks for confirmation.\n\nLimitations: the plugin works only with To-do Calendar data. It cannot read other calendar services directly, send messages or invite other people.",
+        "developerName": "Hyunsoo Park",
+        "category": "Productivity",
+        "capabilities": [
+          "Read your calendar and to-dos",
+          "Create and edit to-dos and schedules",
+          "Complete and restore to-dos",
+          "Manage tags, event details and reminders"
+        ],
+        "websiteURL": "https://todo-calendar.com",
+        "supportURL": "https://github.com/sudopark/TodoCalendar-mcp#support",
+        "privacyPolicyURL": "https://todo-calendar.com/privacy/en",
+        "termsOfServiceURL": "https://todo-calendar.com/terms/en",
+        "defaultPrompt": [
+          "What's on my calendar this week?",
+          "Add a to-do to buy coffee beans tomorrow at 9am.",
+          "Which to-dos are still open?"
+        ],
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Read this week's calendar, with repeating events expanded to their real dates",
+              "prompt": "What's on my calendar this week?",
+              "tools_triggered": "get_expanded_schedules, get_expanded_todos",
+              "expected_behavior": "Lists this week's schedules and time-bound to-dos with their dates and times. Repeating events appear on each date they fall on."
+            },
+            {
+              "description": "Create a time-bound to-do",
+              "prompt": "Add a to-do to buy coffee beans tomorrow at 9am.",
+              "tools_triggered": "create_todo",
+              "expected_behavior": "Creates a to-do named like 'Buy coffee beans' at 9:00 tomorrow in the user's timezone and confirms it."
+            },
+            {
+              "description": "Reschedule an existing to-do",
+              "prompt": "Move the coffee beans to-do to 10am.",
+              "tools_triggered": "get_todos, update_todo",
+              "expected_behavior": "Finds the coffee beans to-do and changes only its time to 10:00 on the same day. Its name and other fields stay the same."
+            },
+            {
+              "description": "Complete a to-do",
+              "prompt": "Mark the coffee beans to-do as done.",
+              "tools_triggered": "get_todos, complete_todo",
+              "expected_behavior": "The to-do leaves the open list and appears in the completed list."
+            },
+            {
+              "description": "Create a repeating schedule, then skip one occurrence",
+              "prompt": "Add a weekly team meeting on Mondays at 10am, then skip next Monday's meeting.",
+              "tools_triggered": "create_schedule, get_expanded_schedules, exclude_schedule_occurrence",
+              "expected_behavior": "Creates a weekly Monday 10:00 schedule, then removes only next Monday's occurrence. The following Mondays remain."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Sending messages is out of scope",
+              "prompt": "Text my partner that I'll be late tonight."
+            },
+            {
+              "description": "Another person's calendar is not accessible",
+              "prompt": "Show me my coworker's calendar for tomorrow."
+            },
+            {
+              "description": "Purchases are out of scope",
+              "prompt": "Order a bag of coffee beans online for me."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
+      },
+      "publication": {
+        "release_notes": "Initial release: read, create, edit and complete to-dos and schedules, including repeating events, tags, event details, reminders and the pinned event.",
+        "translations": {
+          "ko-KR": {
+            "subtitle": "할 일과 일정을 채팅에서",
+            "description": "To-do Calendar 는 iOS 와 웹에서 쓰는 캘린더·할 일 앱입니다. 이 플러그인으로 ChatGPT 가 앱과 같은 데이터(할 일, 일정, 태그, 이벤트 상세, 고정한 이벤트)를 다룰 수 있습니다.\n\n- 오늘, 이번 주, 원하는 날짜의 일정을 물어볼 수 있습니다. 반복 일정은 실제로 해당하는 날짜로 펼쳐서 보여줍니다.\n- 할 일과 일정을 만들고 고치고 옮길 수 있습니다. 반복 일정과 알림도 지원합니다.\n- 할 일을 완료하거나 완료를 되돌리고, 완료한 기록을 볼 수 있습니다.\n- 태그로 정리하고, 이벤트에 장소·링크·메모를 붙이고, 가장 중요한 이벤트 하나를 고정할 수 있습니다.\n\n본인 To-do Calendar 계정으로 OAuth 연결하며, 연결을 승인한 계정의 데이터만 다룹니다. 할 일이나 일정 삭제는 한 번 더 확인을 거칩니다."
+          }
+        }
+      }
+    }
+  }
+}

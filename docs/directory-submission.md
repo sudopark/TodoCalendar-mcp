@@ -1,5 +1,7 @@
 # Claude Connectors 디렉토리 제출 자료 (#72)
 
+ChatGPT Directory 제출은 [chatgpt-submission.md](chatgpt-submission.md) 를 본다.
+
 포털 10단계에 그대로 옮겨 적는 답안지. 제출은 사용자 계정에서 사용자가 한다.
 
 > **이 레포는 public이다.** 테스트 계정 자격증명을 여기 적지 말 것 — 포털 폼에만 입력한다.
