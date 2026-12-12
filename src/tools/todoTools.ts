@@ -85,7 +85,12 @@ const dispatchPath = (input: GetTodosInput): string => {
 export const getTodos: ToolDefinition<GetTodosInput, GetTodosOutput> = {
   name: 'get_todos',
   scopes: ['read:calendar'],
-  annotations: { title: 'List todos', readOnlyHint: true },
+  annotations: {
+    title: 'List todos',
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   description: `\
 List todos (tasks) via one of three modes — 'current': non-time-bound todos that stay visible until completed; 'range': todos whose ORIGIN event_time falls in [lower, upper] (raw origin rules only, NOT expanded — use get_expanded_todos for actual recurrence dates); 'uncompleted': still-open todos as of refTime (overdue lookups).`,
   docs: `\
@@ -160,7 +165,12 @@ type GetExpandedTodosOutput = z.infer<typeof getExpandedTodosOutput>
 export const getExpandedTodos: ToolDefinition<GetExpandedTodosInput, GetExpandedTodosOutput> = {
   name: 'get_expanded_todos',
   scopes: ['read:calendar'],
-  annotations: { title: 'List todo occurrences', readOnlyHint: true },
+  annotations: {
+    title: 'List todo occurrences',
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   description: `\
 List time-bound todos over [lower, upper] with repeating todos EXPANDED to their actual occurrence dates (server-computed). Use this instead of get_todos mode="range" whenever real recurrence dates matter. Paginated via cursor; window <= 1 year. Call describe_tool("get_expanded_todos") for the normalized events/occurrences response shape and turn-advancement rules.`,
   docs: `\
@@ -226,7 +236,12 @@ type CreateTodoOutput = z.infer<typeof createTodoOutput>
 export const createTodo: ToolDefinition<CreateTodoInput, CreateTodoOutput> = {
   name: 'create_todo',
   scopes: ['write:calendar'],
-  annotations: { title: 'Create todo', readOnlyHint: false, destructiveHint: false },
+  annotations: {
+    title: 'Create todo',
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   description: `\
 Create a new todo for the authenticated user. Omit 'event_time' to create a 'current' (non-time-bound) todo that stays visible until completed. Returns the created todo with its uuid.`,
   docs: `\
@@ -282,7 +297,12 @@ type UpdateTodoOutput = z.infer<typeof updateTodoOutput>
 export const updateTodo: ToolDefinition<UpdateTodoInput, UpdateTodoOutput> = {
   name: 'update_todo',
   scopes: ['write:calendar'],
-  annotations: { title: 'Update todo', readOnlyHint: false, destructiveHint: false },
+  annotations: {
+    title: 'Update todo',
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   description: `\
 Partially update a todo (PATCH) — only the fields you provide are applied. Returns the full updated todo.`,
   docs: `\
@@ -353,7 +373,12 @@ type CompleteTodoOutput = z.infer<typeof completeTodoOutput>
 export const completeTodo: ToolDefinition<CompleteTodoInput, CompleteTodoOutput> = {
   name: 'complete_todo',
   scopes: ['write:calendar'],
-  annotations: { title: 'Complete todo', readOnlyHint: false, destructiveHint: false },
+  annotations: {
+    title: 'Complete todo',
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
   description: `\
 Mark a todo as completed. Pass 'origin' = the full todo payload from get_todos verbatim (keep raw Unix-second timestamps — do NOT convert to ISO). For repeating todos, optionally advance to the next occurrence via next_event_time / next_repeating_turn — call describe_tool("complete_todo") for details.`,
   docs: `\
@@ -413,7 +438,12 @@ type ReplaceTodoOutput = z.infer<typeof replaceTodoOutput>
 export const replaceTodo: ToolDefinition<ReplaceTodoInput, ReplaceTodoOutput> = {
   name: 'replace_todo',
   scopes: ['write:calendar'],
-  annotations: { title: 'Replace todo', readOnlyHint: false, destructiveHint: true },
+  annotations: {
+    title: 'Replace todo',
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
   description: `\
 Replace a repeating todo with a new one: set 'origin_next_event_time' to advance the origin past this turn, or omit it to delete the origin entirely. For non-repeating todos use update_todo instead. Call describe_tool("replace_todo") for the occurrence-vs-series decision guide.`,
   docs: `\
@@ -468,7 +498,12 @@ type DeleteTodoOutput = z.infer<typeof deleteTodoOutput>
 export const deleteTodo: ToolDefinition<DeleteTodoInput, DeleteTodoOutput> = {
   name: 'delete_todo',
   scopes: ['write:calendar'],
-  annotations: { title: 'Delete todo', readOnlyHint: false, destructiveHint: true },
+  annotations: {
+    title: 'Delete todo',
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
   description: `\
 Permanently delete a todo — for repeating todos this removes the ENTIRE series. CONFIRM-gated: first call returns a confirmToken — re-call with it to execute (see server instructions). Call describe_tool("delete_todo") for alternatives that keep the series (replace/skip one occurrence).`,
   docs: `\

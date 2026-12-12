@@ -14,11 +14,16 @@
 
 ## 2. Tools
 
-30개. `tools/list`가 각 tool의 `title` / `readOnlyHint` / `destructiveHint`를 함께 싣는다.
+30개. `tools/list`가 각 tool의 `title` / `readOnlyHint` / `destructiveHint` / `openWorldHint`를 함께 싣는다. 세 hint는 30개 전부 명시 boolean이다 — 생략 없음.
 
 - 조회 9종 (`readOnlyHint: true`) — `get_todos` `get_expanded_todos` `get_schedules` `get_expanded_schedules` `get_done_todos` `get_tags` `get_event_details` `get_foremost_event` `describe_tool`
-- 파괴적 10종 (`destructiveHint: true`) — `delete_todo` `delete_schedule` `delete_done_todo` `delete_tag` `delete_event_detail` `exclude_schedule_occurrence` `replace_todo` `replace_schedule_occurrence` `branch_schedule_repeating` `clear_foremost_event`
-- 나머지 11종은 비파괴 write (`destructiveHint: false` 명시)
+- 파괴적 16종 (`destructiveHint: true`) — `delete_todo` `delete_schedule` `delete_done_todo` `delete_tag` `delete_event_detail` `exclude_schedule_occurrence` `replace_todo` `replace_schedule_occurrence` `replace_tag` `replace_done_todo` `branch_schedule_repeating` `clear_foremost_event` `set_event_detail` `set_foremost_event` `revert_done_todo` `complete_todo`
+- 나머지 5종은 비파괴 write (`destructiveHint: false`) — `create_todo` `create_schedule` `create_tag` `update_todo` `update_schedule`
+- `openWorldHint`는 30개 전부 `false` — 모든 tool이 인증된 계정 범위 안에서만 동작한다
+
+파괴적 판정 기준은 "호출자가 인자로 지목하지 않은 데이터가 사라지는가"다. 삭제뿐 아니라 생략 필드 unset(`set_event_detail`)·기존 대상 교체(`set_foremost_event`)·done 레코드 삭제(`revert_done_todo`)·active 목록에서 제거(`complete_todo`)가 포함된다. 지목한 필드만 바뀌는 PATCH(`update_todo` `update_schedule`)와 순수 추가(`create_*`)는 비파괴.
+
+`replace_tag` · `replace_done_todo` 는 PUT 이라 모든 필드를 받는다.
 
 `delete_todo` / `delete_schedule`은 2-step CONFIRM이다. 첫 호출은 변이 없이 `{ status: 'confirm_required', confirmToken }`을 돌려주고, 같은 인자 + 토큰으로 재호출해야 실행된다 (토큰 5분, 유저·tool·인자에 바인딩).
 

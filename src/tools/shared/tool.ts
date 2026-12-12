@@ -2,9 +2,10 @@ import type { z } from 'zod'
 import type { Auth, Scope } from '../../auth/types.js'
 
 /**
- * MCP `tools/list` annotation — Claude Connectors 디렉토리 제출 요건이라 전 tool 필수 (#72).
+ * MCP `tools/list` annotation — 디렉토리 제출 요건이라 전 tool 필수 (#72, #95).
  * SDK의 `ToolAnnotations`를 쓰지 않고 좁게 다시 정의한다 — `tools/`는 npm 공개 면이고,
- * 여기서 쓰는 세 필드 외에는 노출하지 않는다.
+ * 여기서 쓰는 네 필드 외에는 노출하지 않는다.
+ * 생략한 hint 는 스펙 기본값 true 로 읽히므로 세 hint 모두 required 다.
  */
 export interface ToolAnnotations {
   /** 사람이 읽는 라벨. */
@@ -12,11 +13,12 @@ export interface ToolAnnotations {
   /** 조회 전용이면 true. */
   readonly readOnlyHint: boolean
   /**
-   * 대상 또는 그 회차 자체가 사라지는 변경이면 true. 필드만 바뀌고 대상이 남는 변경은 false.
-   * 스펙 기본값이 true라서 비파괴 write에도 명시해야 create_*가 파괴적으로 읽히지 않는다.
-   * readOnlyHint가 true면 의미가 없어 생략한다.
+   * 호출자가 지목하지 않은 데이터가 사라지면 true (삭제·덮어쓰기), PATCH와 순수 추가는 false.
+   * 되돌릴 수 있어도 true 다 (OpenAI plugin-guidelines §6.3).
    */
-  readonly destructiveHint?: boolean
+  readonly destructiveHint: boolean
+  /** 열린 외부 세계(웹 검색, 공개 카탈로그)를 건드리면 true. */
+  readonly openWorldHint: boolean
 }
 
 // `outputSchema` is documentation-only — it surfaces field-level units / discriminator

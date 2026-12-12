@@ -52,7 +52,8 @@ vi.mock('../src/openapi/client.js', () => ({
   },
 }))
 
-const { createHttpServer, parseAllowedHosts, resolveAuthMode } = await import('../src/server.js')
+const { createHttpServer, parseAllowedHosts, resolveAppsChallengeToken, resolveAuthMode } =
+  await import('../src/server.js')
 
 describe('resolveAuthMode', () => {
   it('AUTH_MODE=dev → dev', () => {
@@ -95,6 +96,23 @@ describe('parseAllowedHosts', () => {
 
   it('전부 빈 항목 → undefined', () => {
     expect(parseAllowedHosts(',,  ,')).toBeUndefined()
+  })
+})
+
+describe('resolveAppsChallengeToken', () => {
+  it('undefined → undefined (라우트 미노출)', () => {
+    expect(resolveAppsChallengeToken(undefined)).toBeUndefined()
+  })
+
+  it('빈 문자열 / 공백만 → undefined', () => {
+    expect(resolveAppsChallengeToken('')).toBeUndefined()
+    expect(resolveAppsChallengeToken('   ')).toBeUndefined()
+  })
+
+  // Secret Manager 값 끝에 개행이 붙는 일이 흔하다. OpenAI는 토큰 문자열과 정확히
+  // 일치하는 본문을 요구하므로 주입 시점에 trim 한다.
+  it('앞뒤 공백·개행 제거', () => {
+    expect(resolveAppsChallengeToken('  tok-abc\n')).toBe('tok-abc')
   })
 })
 
@@ -219,6 +237,39 @@ describe('GET /.well-known/oauth-protected-resource (RFC 9728)', () => {
     } finally {
       await new Promise<void>((r, j) => stripped.close((e) => (e ? j(e) : r())))
     }
+  })
+})
+
+describe('GET /.well-known/openai-apps-challenge (#96)', () => {
+  const withToken = async (
+    token: string | undefined,
+    assertions: (url: string) => Promise<void>,
+  ): Promise<void> => {
+    const server = createHttpServer({ authMode: 'dev', appsChallengeToken: token })
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+    const addr = server.address() as AddressInfo
+    try {
+      await assertions(`http://127.0.0.1:${addr.port}`)
+    } finally {
+      await new Promise<void>((r, j) => server.close((e) => (e ? j(e) : r())))
+    }
+  }
+
+  // 제출 문서: "Return only the exact token—not JSON or a list of tokens."
+  it('토큰 주입 — 200 + text/plain + 본문은 토큰 문자열만', async () => {
+    await withToken('openai-apps-verify-abc123', async (url) => {
+      const res = await fetch(`${url}/.well-known/openai-apps-challenge`)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toMatch(/^text\/plain/)
+      expect(await res.text()).toBe('openai-apps-verify-abc123')
+    })
+  })
+
+  it('토큰 미주입 — 404 (서빙할 값이 없다)', async () => {
+    await withToken(undefined, async (url) => {
+      const res = await fetch(`${url}/.well-known/openai-apps-challenge`)
+      expect(res.status).toBe(404)
+    })
   })
 })
 
@@ -619,14 +670,14 @@ describe('end-to-end — POST /mcp + initialize handshake', () => {
       'get_schedules',
       'get_tags',
       'get_todos',
+      'replace_done_todo',
       'replace_schedule_occurrence',
+      'replace_tag',
       'replace_todo',
       'revert_done_todo',
       'set_event_detail',
       'set_foremost_event',
-      'update_done_todo',
       'update_schedule',
-      'update_tag',
       'update_todo',
     ])
   })

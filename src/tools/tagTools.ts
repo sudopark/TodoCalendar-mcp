@@ -16,7 +16,12 @@ type GetTagsOutput = z.infer<typeof getTagsOutput>
 export const getTags: ToolDefinition<GetTagsInput, GetTagsOutput> = {
   name: 'get_tags',
   scopes: ['read:calendar'],
-  annotations: { title: 'List tags', readOnlyHint: true },
+  annotations: {
+    title: 'List tags',
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   description:
     'List all event tags (categories / labels) belonging to the authenticated user — call before creating or updating todos/schedules with a tag to discover available tag ids.',
   docs: 'List / fetch / show / get all event tags (categories / labels / groupings) belonging to the authenticated user — call before creating or updating todos/schedules with a tag to discover available tag ids. Tags are reusable labels assigned to todos and schedules.',
@@ -57,7 +62,12 @@ const CREATE_TAG_DESCRIPTION =
 export const createTag: ToolDefinition<CreateTagInput, CreateTagOutput> = {
   name: 'create_tag',
   scopes: ['write:calendar'],
-  annotations: { title: 'Create tag', readOnlyHint: false, destructiveHint: false },
+  annotations: {
+    title: 'Create tag',
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   description: CREATE_TAG_DESCRIPTION,
   docs: CREATE_TAG_DESCRIPTION,
   inputSchema: createTagInput,
@@ -72,40 +82,47 @@ export const createTag: ToolDefinition<CreateTagInput, CreateTagOutput> = {
   },
 }
 
-const updateTagInput = z
+// openAPI PUT 이 문서를 통째로 교체해 생략한 색이 지워지므로 color_hex 는 required 다.
+const replaceTagInput = z
   .object({
-    tag_id: z.string().min(1).describe('UUID of the tag to update.'),
-    name: z.string().min(1).describe('Required new display name (non-empty).'),
+    tag_id: z.string().min(1).describe('UUID of the tag to replace.'),
+    name: z
+      .string()
+      .min(1)
+      .describe("Display name (non-empty). Must be unique among the caller's tags."),
     color_hex: z
       .string()
-      .optional()
-      .describe('Optional new hex color code (e.g. "#ff8800"). Omit to keep unchanged.'),
+      .nullable()
+      .describe('Hex color code (e.g. "#ff8800"), or null for no color.'),
   })
-  .describe(
-    'Update an existing event tag. Only name is required; color_hex is optional. The server enforces a duplicate-name guard — pick a unique name.',
-  )
+  .describe('PUT body for an event tag — send all fields.')
 
-type UpdateTagInput = z.infer<typeof updateTagInput>
+type ReplaceTagInput = z.infer<typeof replaceTagInput>
 
-const updateTagOutput = eventTagSchema
+const replaceTagOutput = eventTagSchema
 
-type UpdateTagOutput = z.infer<typeof updateTagOutput>
+type ReplaceTagOutput = z.infer<typeof replaceTagOutput>
 
-const UPDATE_TAG_DESCRIPTION =
-  "Update an event tag's name and/or color. The tag's uuid stays the same. Names must be unique among the caller's tags."
+const REPLACE_TAG_DESCRIPTION =
+  "Replace an event tag (PUT): send all fields, including the ones you are not changing. Names must be unique among the caller's tags."
 
-export const updateTag: ToolDefinition<UpdateTagInput, UpdateTagOutput> = {
-  name: 'update_tag',
+export const replaceTag: ToolDefinition<ReplaceTagInput, ReplaceTagOutput> = {
+  name: 'replace_tag',
   scopes: ['write:calendar'],
-  annotations: { title: 'Update tag', readOnlyHint: false, destructiveHint: false },
-  description: UPDATE_TAG_DESCRIPTION,
-  docs: UPDATE_TAG_DESCRIPTION,
-  inputSchema: updateTagInput,
-  outputSchema: updateTagOutput,
-  execute: async (auth: Auth, args: unknown): Promise<UpdateTagOutput> => {
-    const { tag_id, ...body } = updateTagInput.parse(args)
+  annotations: {
+    title: 'Replace tag',
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
+  description: REPLACE_TAG_DESCRIPTION,
+  docs: REPLACE_TAG_DESCRIPTION,
+  inputSchema: replaceTagInput,
+  outputSchema: replaceTagOutput,
+  execute: async (auth: Auth, args: unknown): Promise<ReplaceTagOutput> => {
+    const { tag_id, ...body } = replaceTagInput.parse(args)
     try {
-      return await callOpenApi<UpdateTagOutput>(
+      return await callOpenApi<ReplaceTagOutput>(
         auth,
         'PUT',
         `/v2/open/tags/${encodeURIComponent(tag_id)}`,
@@ -137,7 +154,12 @@ const DELETE_TAG_DESCRIPTION =
 export const deleteTag: ToolDefinition<DeleteTagInput, DeleteTagOutput> = {
   name: 'delete_tag',
   scopes: ['write:calendar'],
-  annotations: { title: 'Delete tag', readOnlyHint: false, destructiveHint: true },
+  annotations: {
+    title: 'Delete tag',
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
   description: DELETE_TAG_DESCRIPTION,
   docs: DELETE_TAG_DESCRIPTION,
   inputSchema: deleteTagInput,
