@@ -10,8 +10,8 @@
             "type": "oauth",
             "authorizationUrl": "https://api.todo-calendar.com/v1/oauth/authorize",
             "tokenUrl": "https://api.todo-calendar.com/v1/oauth/token",
-            "registrationUrl": "https://api.todo-calendar.com/v1/oauth/register",
-            "client": { "mode": "dcr" }
+            "resource": "https://mcp.todo-calendar.com/mcp",
+            "client": { "mode": "cimd" }
           }
         }
       }
