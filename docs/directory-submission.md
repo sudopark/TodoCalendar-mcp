@@ -12,7 +12,7 @@ ChatGPT Directory 제출은 [chatgpt-submission.md](chatgpt-submission.md) 를 �
 | --- | --- |
 | Server URL | `https://mcp.todo-calendar.com/mcp` |
 | Transport | Streamable HTTP |
-| Auth | OAuth 2.1 (DCR + PKCE S256). AS는 Functions 레포가 운영 |
+| Auth | OAuth 2.1 (CIMD·DCR + PKCE S256). AS는 Functions 레포가 운영 |
 
 ## 2. Tools
 
@@ -92,7 +92,7 @@ Read **and** write. 대표 프롬프트는 §7 리뷰어 안내의 목록을 쓴
 | 서드파티 API를 중계하나 | 아니오 |
 | 개인 건강정보를 다루나 | 아니오 |
 | 스폰서·광고 콘텐츠를 응답에 섞나 | 아니오 |
-| 인증 방식 | OAuth 2.1 — DCR(RFC 7591), PKCE S256, `resource`→token `aud` 바인딩 |
+| 인증 방식 | OAuth 2.1 — CIMD(Client ID Metadata Document)·DCR(RFC 7591), PKCE S256, `resource`→token `aud` 바인딩 |
 
 ## 7. Test & launch — 리뷰어 안내
 
