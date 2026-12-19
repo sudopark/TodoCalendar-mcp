@@ -1,6 +1,6 @@
 {
   "name": "todocalendar-tools",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "TodoCalendar MCP server + tool library for AI agents",
   "type": "module",
   "engines": {

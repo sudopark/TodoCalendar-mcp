@@ -1,5 +1,7 @@
 # Claude Connectors 디렉토리 제출 자료 (#72)
 
+ChatGPT Directory 제출은 [chatgpt-submission.md](chatgpt-submission.md) 를 본다.
+
 포털 10단계에 그대로 옮겨 적는 답안지. 제출은 사용자 계정에서 사용자가 한다.
 
 > **이 레포는 public이다.** 테스트 계정 자격증명을 여기 적지 말 것 — 포털 폼에만 입력한다.
@@ -10,18 +12,18 @@
 | --- | --- |
 | Server URL | `https://mcp.todo-calendar.com/mcp` |
 | Transport | Streamable HTTP |
-| Auth | OAuth 2.1 (DCR + PKCE S256). AS는 Functions 레포가 운영 |
+| Auth | OAuth 2.1 (CIMD·DCR + PKCE S256). AS는 Functions 레포가 운영 |
 
 ## 2. Tools
 
 30개. `tools/list`가 각 tool의 `title` / `readOnlyHint` / `destructiveHint` / `openWorldHint`를 함께 싣는다. 세 hint는 30개 전부 명시 boolean이다 — 생략 없음.
 
 - 조회 9종 (`readOnlyHint: true`) — `get_todos` `get_expanded_todos` `get_schedules` `get_expanded_schedules` `get_done_todos` `get_tags` `get_event_details` `get_foremost_event` `describe_tool`
-- 파괴적 16종 (`destructiveHint: true`) — `delete_todo` `delete_schedule` `delete_done_todo` `delete_tag` `delete_event_detail` `exclude_schedule_occurrence` `replace_todo` `replace_schedule_occurrence` `replace_tag` `replace_done_todo` `branch_schedule_repeating` `clear_foremost_event` `set_event_detail` `set_foremost_event` `revert_done_todo` `complete_todo`
-- 나머지 5종은 비파괴 write (`destructiveHint: false`) — `create_todo` `create_schedule` `create_tag` `update_todo` `update_schedule`
+- 파괴적 18종 (`destructiveHint: true`) — `delete_todo` `delete_schedule` `delete_done_todo` `delete_tag` `delete_event_detail` `exclude_schedule_occurrence` `replace_todo` `replace_schedule_occurrence` `replace_tag` `replace_done_todo` `branch_schedule_repeating` `clear_foremost_event` `set_event_detail` `set_foremost_event` `revert_done_todo` `complete_todo` `update_todo` `update_schedule`
+- 나머지 3종은 비파괴 write (`destructiveHint: false`) — `create_todo` `create_schedule` `create_tag`
 - `openWorldHint`는 30개 전부 `false` — 모든 tool이 인증된 계정 범위 안에서만 동작한다
 
-파괴적 판정 기준은 "호출자가 인자로 지목하지 않은 데이터가 사라지는가"다. 삭제뿐 아니라 생략 필드 unset(`set_event_detail`)·기존 대상 교체(`set_foremost_event`)·done 레코드 삭제(`revert_done_todo`)·active 목록에서 제거(`complete_todo`)가 포함된다. 지목한 필드만 바뀌는 PATCH(`update_todo` `update_schedule`)와 순수 추가(`create_*`)는 비파괴.
+파괴적 판정 기준은 MCP 스펙 정의를 따른다 — additive 가 아닌 변경은 전부 파괴적이다. 삭제뿐 아니라 기존 값 덮어쓰기(`update_todo` `update_schedule` 의 PATCH)·생략 필드 unset(`set_event_detail`)·기존 대상 교체(`set_foremost_event`)·done 레코드 삭제(`revert_done_todo`)·active 목록에서 제거(`complete_todo`)가 포함된다. 순수 추가(`create_*`)만 비파괴.
 
 `replace_tag` · `replace_done_todo` 는 PUT 이라 모든 필드를 받는다.
 
@@ -90,7 +92,7 @@ Read **and** write. 대표 프롬프트는 §7 리뷰어 안내의 목록을 쓴
 | 서드파티 API를 중계하나 | 아니오 |
 | 개인 건강정보를 다루나 | 아니오 |
 | 스폰서·광고 콘텐츠를 응답에 섞나 | 아니오 |
-| 인증 방식 | OAuth 2.1 — DCR(RFC 7591), PKCE S256, `resource`→token `aud` 바인딩 |
+| 인증 방식 | OAuth 2.1 — CIMD(Client ID Metadata Document)·DCR(RFC 7591), PKCE S256, `resource`→token `aud` 바인딩 |
 
 ## 7. Test & launch — 리뷰어 안내
 
