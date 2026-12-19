@@ -300,7 +300,7 @@ export const updateTodo: ToolDefinition<UpdateTodoInput, UpdateTodoOutput> = {
   annotations: {
     title: 'Update todo',
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     openWorldHint: false,
   },
   description: `\

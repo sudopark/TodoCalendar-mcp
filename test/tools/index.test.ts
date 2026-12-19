@@ -90,8 +90,7 @@ describe('tools registry', () => {
     }
   })
 
-  // 호출자가 지목하지 않은 데이터가 사라지면 파괴적이다 — 삭제, 생략 필드 unset,
-  // 기존 대상 교체. 지목한 필드만 바뀌는 PATCH(update_*)와 순수 추가(create_*)는 비파괴.
+  // MCP 스펙: additive 가 아닌 변경은 파괴적이다. 순수 추가(create_*)만 비파괴.
   it('annotations — destructiveHint true 목록', () => {
     const destructive = Object.entries(tools)
       .filter(([, tool]) => tool.annotations.destructiveHint)
@@ -120,6 +119,9 @@ describe('tools registry', () => {
       'set_event_detail',
       // 기존 pin을 교체한다.
       'set_foremost_event',
+      // PATCH 도 지정한 필드의 이전 값을 덮어쓴다. 반복 규칙을 바꾸면 지난 회차까지 바뀐다.
+      'update_schedule',
+      'update_todo',
     ])
   })
 

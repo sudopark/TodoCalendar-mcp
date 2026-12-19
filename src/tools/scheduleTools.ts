@@ -261,7 +261,7 @@ export const updateSchedule: ToolDefinition<UpdateScheduleInput, UpdateScheduleO
   annotations: {
     title: 'Update schedule',
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     openWorldHint: false,
   },
   description: `\
