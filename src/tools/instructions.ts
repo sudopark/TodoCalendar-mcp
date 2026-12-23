@@ -10,7 +10,10 @@ TodoCalendar MCP usage guide (applies to every tool):
 (e.g. "2026-05-22T10:00:00+09:00"). The server converts to Unix seconds — never compute epoch \
 numbers yourself.
 - Time outputs: responses keep raw Unix-second fields and add a sibling \`*_iso\` field for each \
-(UTC ISO; for \`allday\` times, a YYYY-MM-DD local date). When a tool asks you to echo a previous \
+(ISO 8601 — read tools that take \`lower\` / \`refTime\` render it in that input's fixed timezone \
+offset, other tools in UTC; for \`allday\` times, a YYYY-MM-DD local date). If the user's timezone \
+changes daylight-saving time inside the queried window, re-express times after the change in the \
+user's timezone. When a tool asks you to echo a previous \
 response back (e.g. complete_todo 'origin', get_done_todos 'cursor'), pass the raw payload \
 verbatim — do NOT convert its timestamps to ISO.
 - \`event_time\` is a tagged union discriminated by \`time_type\` ('at' | 'period' | 'allday'). \

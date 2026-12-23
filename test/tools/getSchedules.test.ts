@@ -113,6 +113,20 @@ describe('get_schedules', () => {
     expect(r0.exclude_repeatings_iso).toEqual(['2023-11-21T22:13:20.000Z'])
   })
 
+  it('*_iso 는 lower 의 offset 으로 렌더링', async () => {
+    openApiSpy.responsePayload = [
+      { uuid: 's-1', name: 'meeting', event_time: { time_type: 'at', timestamp: 1_700_000_000 } },
+    ]
+
+    const result = await getSchedules.execute(auth, {
+      lower: '2023-11-15T00:00:00+09:00',
+      upper: '2023-11-15T23:59:59+09:00',
+    })
+
+    const et = (result as unknown as Record<string, Record<string, unknown>>[])[0]?.event_time
+    expect(et?.timestamp_iso).toBe('2023-11-15T07:13:20+09:00')
+  })
+
   it('OpenApiError → ToolError', async () => {
     openApiSpy.responseError = new InvalidParameterError('range invalid')
 

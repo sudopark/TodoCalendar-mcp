@@ -14,7 +14,7 @@ import {
   repeatingInputSchema,
   scheduleSchema,
 } from './shared/schemas.js'
-import { augmentIso } from './shared/time.js'
+import { augmentIso, requestOffsetSeconds } from './shared/time.js'
 import type { ToolDefinition } from './shared/tool.js'
 
 const getSchedulesInput = z
@@ -48,7 +48,7 @@ List / fetch / show / get schedules (calendar events / appointments / meetings /
 
 This returns ONLY raw origin events — repeating schedules come back with their recurrence rule and are NOT expanded to actual occurrence dates. If you need the real dates a recurring schedule falls on ("what's on my calendar today / this week / on date X"), use get_expanded_schedules instead. Use this tool when you want the origin rule/metadata itself (e.g. to edit the series).
 
-All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (UTC ISO; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside. The 'event_time' field is a tagged union by 'time_type' ('at' | 'period' | 'allday'). The 'repeating.option' field is a discriminated object by 'optionType' (see field description for variants). 'exclude_repeatings' lists occurrence start timestamps that have been removed from the recurrence.`,
+All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (ISO 8601 in the fixed timezone offset of \`lower\`; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside. The 'event_time' field is a tagged union by 'time_type' ('at' | 'period' | 'allday'). The 'repeating.option' field is a discriminated object by 'optionType' (see field description for variants). 'exclude_repeatings' lists occurrence start timestamps that have been removed from the recurrence.`,
   inputSchema: getSchedulesInput,
   outputSchema: getSchedulesOutput,
   execute: async (auth: Auth, args: unknown): Promise<GetSchedulesOutput> => {
@@ -57,6 +57,7 @@ All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-2
     try {
       return augmentIso(
         await callOpenApi<GetSchedulesOutput>(auth, 'GET', `/v2/open/schedules/?${qs.toString()}`),
+        requestOffsetSeconds(args, 'lower'),
       ) as GetSchedulesOutput
     } catch (e) {
       return wrapOpenApiError(e)
@@ -105,7 +106,7 @@ const getExpandedSchedulesOutput = z
       .describe('Opaque cursor for the next page; null on the last page.'),
   })
   .describe(
-    'Normalized expansion response: origin metadata (`events`) separated from per-occurrence rows (`occurrences`). Every absolute-time field carries a sibling `*_iso` (UTC ISO; allday → YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside.',
+    'Normalized expansion response: origin metadata (`events`) separated from per-occurrence rows (`occurrences`). Every absolute-time field carries a sibling `*_iso` (ISO 8601 in the fixed timezone offset of `lower`; allday → YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside.',
   )
 
 type GetExpandedSchedulesOutput = z.infer<typeof getExpandedSchedulesOutput>
@@ -131,7 +132,7 @@ USE THIS (not get_schedules) whenever you need the real dates a recurring schedu
 
 Response is normalized: 'events' maps origin_event_id → the origin schedule (metadata + repeating rule, one entry per origin); 'occurrences' is a time-ordered flat list of { origin_event_id, turn, event_time } — look up names/tags in 'events'. Paginated: pass the previous 'next_cursor' back via 'cursor' until it is null. Window must be <= 1 year. To advance an occurrence via replace_schedule_occurrence / exclude_schedule_occurrence, take the origin from 'events' and the occurrence's event_time.
 
-All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (UTC ISO; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside.`,
+All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (ISO 8601 in the fixed timezone offset of \`lower\`; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside.`,
   inputSchema: getExpandedSchedulesInput,
   outputSchema: getExpandedSchedulesOutput,
   execute: async (auth: Auth, args: unknown): Promise<GetExpandedSchedulesOutput> => {
@@ -146,6 +147,7 @@ All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-2
           'GET',
           `/v2/open/schedules/expanded?${qs.toString()}`,
         ),
+        requestOffsetSeconds(args, 'lower'),
       ) as GetExpandedSchedulesOutput
     } catch (e) {
       return wrapOpenApiError(e)
