@@ -114,6 +114,24 @@ describe('get_expanded_todos', () => {
     expect(result.next_cursor).toBeNull()
   })
 
+  it('*_iso 는 lower 의 offset 으로 렌더링 — 모델이 UTC 를 직접 변환하지 않게', async () => {
+    openApiSpy.responsePayload = {
+      events: {},
+      occurrences: [
+        { origin_event_id: 'e-1', turn: 1, event_time: { time_type: 'at', timestamp: 1_700_000_000 } },
+      ],
+      next_cursor: null,
+    }
+
+    const result = (await getExpandedTodos.execute(auth, {
+      lower: '2023-11-15T00:00:00+09:00',
+      upper: '2023-11-15T23:59:59+09:00',
+    })) as { occurrences: Array<{ event_time: Record<string, unknown> }> }
+
+    expect(result.occurrences[0]?.event_time.timestamp_iso).toBe('2023-11-15T07:13:20+09:00')
+    expect(result.occurrences[0]?.event_time.timestamp).toBe(1_700_000_000)
+  })
+
   it('OpenApiError → ToolError', async () => {
     openApiSpy.responseError = new InvalidParameterError('window too large')
     await expect(

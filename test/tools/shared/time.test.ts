@@ -4,12 +4,26 @@ import {
   parseOffsetSeconds,
   stripIso,
   tsToLocalDate,
+  tsToOffsetIso,
   tsToUtcIso,
 } from '../../../src/tools/shared/time.js'
 
 describe('tsToUtcIso', () => {
   it('ts(초) → UTC ISO with Z', () => {
     expect(tsToUtcIso(1_700_000_000)).toBe('2023-11-14T22:13:20.000Z')
+  })
+})
+
+describe('tsToOffsetIso', () => {
+  it('+09:00 offset 의 벽시계 시각 + offset 표기', () => {
+    // 1700000000 = 2023-11-14T22:13:20Z → KST 2023-11-15 07:13:20
+    expect(tsToOffsetIso(1_700_000_000, 32_400)).toBe('2023-11-15T07:13:20+09:00')
+  })
+  it('음수·30분 단위 offset', () => {
+    expect(tsToOffsetIso(1_700_000_000, -19_800)).toBe('2023-11-14T16:43:20-05:30')
+  })
+  it('offset 0 이면 기존 UTC 표기(Z) 그대로', () => {
+    expect(tsToOffsetIso(1_700_000_000, 0)).toBe('2023-11-14T22:13:20.000Z')
   })
 })
 
@@ -96,6 +110,46 @@ describe('augmentIso — 기타 구조', () => {
   it('unknown 필드 보존 (raw passthrough)', () => {
     const out = augmentIso({ create_timestamp: 1_700_000_000, extra: 'kept' }) as Record<string, unknown>
     expect(out.extra).toBe('kept')
+  })
+})
+
+describe('augmentIso — offset 지정', () => {
+  it('at·period·repeating·scalar·exclude_repeatings 를 모두 offset 표기로', () => {
+    const out = augmentIso(
+      [
+        {
+          create_timestamp: 1_700_000_000,
+          event_time: { time_type: 'period', period_start: 1_700_000_000, period_end: 1_700_003_600 },
+          repeating: { start: 1_700_000_000, option: { optionType: 'every_day', interval: 1 }, end: 1_700_003_600 },
+          exclude_repeatings: [1_700_000_000],
+        },
+        { done_at: 1_700_000_000, event_time: { time_type: 'at', timestamp: 1_700_000_000 } },
+      ],
+      32_400,
+    ) as Record<string, Record<string, unknown>>[]
+    const [schedule, done] = out
+    expect(schedule?.create_timestamp_iso).toBe('2023-11-15T07:13:20+09:00')
+    expect(schedule?.event_time?.period_start_iso).toBe('2023-11-15T07:13:20+09:00')
+    expect(schedule?.event_time?.period_end_iso).toBe('2023-11-15T08:13:20+09:00')
+    expect(schedule?.repeating?.start_iso).toBe('2023-11-15T07:13:20+09:00')
+    expect(schedule?.repeating?.end_iso).toBe('2023-11-15T08:13:20+09:00')
+    expect(schedule?.exclude_repeatings_iso).toEqual(['2023-11-15T07:13:20+09:00'])
+    expect(done?.done_at_iso).toBe('2023-11-15T07:13:20+09:00')
+    expect(done?.event_time?.timestamp_iso).toBe('2023-11-15T07:13:20+09:00')
+  })
+  it('allday 는 offset 과 무관하게 seconds_from_gmt 기준 로컬 날짜', () => {
+    const out = augmentIso(
+      {
+        event_time: {
+          time_type: 'allday',
+          period_start: 1_700_000_000,
+          period_end: 1_700_000_000,
+          seconds_from_gmt: 0,
+        },
+      },
+      32_400,
+    ) as Record<string, Record<string, unknown>>
+    expect(out.event_time?.period_start_iso).toBe('2023-11-14')
   })
 })
 

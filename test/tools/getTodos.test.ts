@@ -152,6 +152,37 @@ describe('get_todos — 응답 raw 통과', () => {
   })
 })
 
+describe('get_todos — *_iso offset', () => {
+  const atTodo = [{ uuid: 't-1', name: 'meeting', event_time: { time_type: 'at', timestamp: 1_700_000_000 } }]
+  const timestampIsoOf = (result: unknown): unknown =>
+    (result as Record<string, Record<string, unknown>>[])[0]?.event_time?.timestamp_iso
+
+  it('range — lower 의 offset 으로 렌더링', async () => {
+    openApiSpy.responsePayload = atTodo
+    const result = await getTodos.execute(auth, {
+      mode: 'range',
+      lower: '2023-11-15T00:00:00+09:00',
+      upper: '2023-11-15T23:59:59+09:00',
+    })
+    expect(timestampIsoOf(result)).toBe('2023-11-15T07:13:20+09:00')
+  })
+
+  it('uncompleted — refTime 의 offset 으로 렌더링', async () => {
+    openApiSpy.responsePayload = atTodo
+    const result = await getTodos.execute(auth, {
+      mode: 'uncompleted',
+      refTime: '2023-11-15T12:00:00+09:00',
+    })
+    expect(timestampIsoOf(result)).toBe('2023-11-15T07:13:20+09:00')
+  })
+
+  it('current — 시간 입력이 없으니 UTC', async () => {
+    openApiSpy.responsePayload = atTodo
+    const result = await getTodos.execute(auth, { mode: 'current' })
+    expect(timestampIsoOf(result)).toBe('2023-11-14T22:13:20.000Z')
+  })
+})
+
 describe('get_todos — error 자연어 wrap', () => {
   it('OpenApiError → ToolError, 영어 prefix 보강', async () => {
     openApiSpy.responseError = new InvalidParameterError('lower required')

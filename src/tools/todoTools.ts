@@ -17,7 +17,7 @@ import {
   todoOriginEchoSchema,
   todoSchema,
 } from './shared/schemas.js'
-import { augmentIso } from './shared/time.js'
+import { augmentIso, requestOffsetSeconds } from './shared/time.js'
 import type { ToolDefinition } from './shared/tool.js'
 
 // 평탄화된 단일 object — discriminatedUnion은 root oneOf을 만들어 Anthropic API
@@ -51,7 +51,7 @@ type GetTodosInput = z.infer<typeof getTodosInput>
 
 const getTodosOutput = z
   .array(todoSchema)
-  .describe('List of todos. Raw Unix-second timestamps are preserved; every absolute-time field has a sibling `*_iso` field (UTC ISO; for `allday`, a YYYY-MM-DD local date).')
+  .describe('List of todos. Raw Unix-second timestamps are preserved; every absolute-time field has a sibling `*_iso` field (ISO 8601 in the fixed timezone offset of `lower` / `refTime`, UTC for mode "current"; for `allday`, a YYYY-MM-DD local date).')
 
 type GetTodosOutput = z.infer<typeof getTodosOutput>
 
@@ -101,7 +101,7 @@ Three modes (specify exactly one via 'mode'):
   - 'range': time-bound todos whose ORIGIN event_time falls within [lower, upper] (ISO 8601 with offset) — returns raw origin rules only, NOT expanded recurrences. For the real dates a repeating todo lands on, use get_expanded_todos instead.
   - 'uncompleted': overdue / past-due / still-open todos as of refTime (ISO 8601 with offset) — use for "what's left to do as of a specific moment"
 
-All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (UTC ISO; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside. The 'event_time' field is a tagged union by 'time_type' ('at' | 'period' | 'allday'). The 'repeating.option' field is a discriminated object by 'optionType' (see field description for variants).`,
+All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (ISO 8601 in the fixed timezone offset of \`lower\` / \`refTime\`, UTC for mode 'current'; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside. The 'event_time' field is a tagged union by 'time_type' ('at' | 'period' | 'allday'). The 'repeating.option' field is a discriminated object by 'optionType' (see field description for variants).`,
   inputSchema: getTodosInput,
   outputSchema: getTodosOutput,
   execute: async (auth: Auth, args: unknown): Promise<GetTodosOutput> => {
@@ -109,6 +109,7 @@ All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-2
     try {
       return augmentIso(
         await callOpenApi<GetTodosOutput>(auth, 'GET', dispatchPath(input)),
+        requestOffsetSeconds(args, input.mode === 'uncompleted' ? 'refTime' : 'lower'),
       ) as GetTodosOutput
     } catch (e) {
       return wrapOpenApiError(e)
@@ -157,7 +158,7 @@ const getExpandedTodosOutput = z
       .describe('Opaque cursor for the next page; null on the last page.'),
   })
   .describe(
-    'Normalized expansion response: origin metadata (`events`) separated from per-occurrence rows (`occurrences`). Every absolute-time field carries a sibling `*_iso` (UTC ISO; allday → YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside.',
+    'Normalized expansion response: origin metadata (`events`) separated from per-occurrence rows (`occurrences`). Every absolute-time field carries a sibling `*_iso` (ISO 8601 in the fixed timezone offset of `lower`; allday → YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside.',
   )
 
 type GetExpandedTodosOutput = z.infer<typeof getExpandedTodosOutput>
@@ -180,7 +181,7 @@ USE THIS (not get_todos mode="range") whenever you need the real dates a recurri
 
 Response is normalized: 'events' maps origin_event_id → the origin todo (metadata + repeating rule, one entry per origin); 'occurrences' is a time-ordered flat list of { origin_event_id, turn, event_time } — look up names/tags in 'events'. Paginated: pass the previous 'next_cursor' back via 'cursor' until it is null. Window must be <= 1 year. NOTE: an occurrence's 'turn' is a number, whereas complete_todo / replace_todo expect 'next_repeating_turn' as a string — stringify the turn and take the origin object from 'events' when advancing an occurrence.
 
-All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (UTC ISO; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside.`,
+All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-22T10:00:00+09:00") — the server converts to Unix seconds. In responses, every absolute-time field has a sibling \`*_iso\` field (ISO 8601 in the fixed timezone offset of \`lower\`; for \`allday\`, a YYYY-MM-DD local date). Raw Unix-second fields are preserved alongside.`,
   inputSchema: getExpandedTodosInput,
   outputSchema: getExpandedTodosOutput,
   execute: async (auth: Auth, args: unknown): Promise<GetExpandedTodosOutput> => {
@@ -195,6 +196,7 @@ All input time fields are ISO 8601 strings WITH timezone offset (e.g. "2026-05-2
           'GET',
           `/v2/open/todos/expanded?${qs.toString()}`,
         ),
+        requestOffsetSeconds(args, 'lower'),
       ) as GetExpandedTodosOutput
     } catch (e) {
       return wrapOpenApiError(e)

@@ -25,7 +25,7 @@ const eventTimeAllDay = z.object({
 export const eventTimeSchema = z
   .discriminatedUnion('time_type', [eventTimeAt, eventTimePeriod, eventTimeAllDay])
   .describe(
-    "Tagged union by `time_type`: 'at' (single moment), 'period' (start..end), 'allday' (date range with timezone). Responses include the following `*_iso` siblings: 'at' → timestamp_iso (UTC ISO); 'period' → period_start_iso + period_end_iso (UTC ISO); 'allday' → period_start_iso + period_end_iso (YYYY-MM-DD local date computed from `seconds_from_gmt`). Raw Unix-second fields are preserved alongside.",
+    "Tagged union by `time_type`: 'at' (single moment), 'period' (start..end), 'allday' (date range with timezone). Responses include the following `*_iso` siblings: 'at' → timestamp_iso (ISO 8601); 'period' → period_start_iso + period_end_iso (ISO 8601); 'allday' → period_start_iso + period_end_iso (YYYY-MM-DD local date computed from `seconds_from_gmt`). Raw Unix-second fields are preserved alongside.",
   )
 
 export const occurrenceSchema = z
@@ -156,7 +156,7 @@ export const repeatingSchema = z
     end: z.number().nullish().describe(`${TS_SEC} Null if no end date.`),
     end_count: z.number().nullish().describe('Number of occurrences. Null if not capped by count.'),
   })
-  .describe('Recurrence rule with start, option payload, and optional end (date or count). Responses also include `start_iso` / `end_iso` (UTC ISO).')
+  .describe('Recurrence rule with start, option payload, and optional end (date or count). Responses also include `start_iso` / `end_iso` (ISO 8601).')
 
 // 모양만 강제한다. 정수 여부·before_seconds 허용값·종일 적합성은 openAPI 가 presets.json 으로 판정 (Functions#364).
 // .int() 는 JSON Schema 에 safe-integer 범위를 붙여 쓰기 tool 7개의 tools/list 페이로드를 불린다.
@@ -295,10 +295,10 @@ export const scheduleSchema = z
       .array(z.number())
       .nullish()
       .describe(
-        `Occurrence start timestamps that are excluded from the recurrence. Each value is a Unix epoch second. A sibling \`exclude_repeatings_iso: string[]\` (UTC ISO) is included in the response.`,
+        `Occurrence start timestamps that are excluded from the recurrence. Each value is a Unix epoch second. A sibling \`exclude_repeatings_iso: string[]\` (ISO 8601) is included in the response.`,
       ),
   })
-  .describe('A schedule (calendar event). Raw Unix-second timestamps are preserved; responses also include `event_time` / `repeating` `*_iso` siblings and `exclude_repeatings_iso` (UTC ISO array).')
+  .describe('A schedule (calendar event). Raw Unix-second timestamps are preserved; responses also include `event_time` / `repeating` `*_iso` siblings and `exclude_repeatings_iso` (ISO 8601 array).')
 
 // expanded 응답의 `events` 값 — todo/schedule 공통 정규화 객체. openAPI(#244)가 full 엔티티가
 // 아니라 uuid/name/is_todo/event_time/repeating만 내려준다 (userId·create_timestamp·is_current·
